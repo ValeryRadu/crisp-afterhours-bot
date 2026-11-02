@@ -1,0 +1,46 @@
+-- 1. CHATURI: starea fiecărei conversații din Crisp
+CREATE TABLE IF NOT EXISTS chats (
+  session_id          TEXT PRIMARY KEY,           -- ID-ul conversației din Crisp
+  website_id          TEXT,
+  human_took_over     BOOLEAN NOT NULL DEFAULT FALSE,  -- operatorul a preluat chatul
+  human_took_over_at  TIMESTAMPTZ,
+  created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at          TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- 2. JURNAL: tot ce face botul
+CREATE TABLE IF NOT EXISTS events_log (
+  id          BIGSERIAL PRIMARY KEY,
+  session_id  TEXT,
+  event_type  TEXT NOT NULL,      -- ex: customer_message, reply, handoff, error
+  message     TEXT,
+  confidence  REAL,               -- încrederea agentului (0–1)
+  payload     JSONB,              -- detalii suplimentare
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_events_session ON events_log (session_id, created_at);
+
+-- 3. FINGERPRINT-URI: amprentele mesajelor trimise de bot
+CREATE TABLE IF NOT EXISTS own_message_fingerprints (
+  id           BIGSERIAL PRIMARY KEY,
+  session_id   TEXT NOT NULL,
+  fingerprint  TEXT NOT NULL,     -- hash-ul textului trimis
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (session_id, fingerprint)
+);
+
+-- 4. DRAFTURI: răspunsuri care așteaptă aprobare în Telegram
+CREATE TABLE IF NOT EXISTS drafts (
+  id                   BIGSERIAL PRIMARY KEY,
+  session_id           TEXT NOT NULL,
+  customer_message     TEXT,
+  draft_text           TEXT NOT NULL,
+  confidence           REAL,
+  status               TEXT NOT NULL DEFAULT 'pending'
+                       CHECK (status IN ('pending', 'sent', 'rejected', 'expired')),
+  telegram_message_id  BIGINT,
+  decided_by           TEXT,        -- cine a apăsat butonul
+  decided_at           TIMESTAMPTZ,
+  created_at           TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_drafts_status ON drafts (status, created_at);
