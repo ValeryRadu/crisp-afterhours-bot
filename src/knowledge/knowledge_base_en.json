@@ -1,0 +1,674 @@
+[
+  {
+    "topic": "installation and sign-in",
+    "question": "How do I change the email address I sign in with (or move my subscription to another email)?",
+    "answer": "The sign-in email can't be changed on your own, but our team can move your account to a new email address. Please send me your old and new email addresses, and I'll pass the request on.",
+    "handoff": "Always — only the team can change the sign-in email (account security)",
+    "source": "Owner's description — «\"How do I change the email on my account?\"», line 1729; Owner's description — «\"How do I change the email on my account?\"», line 1730; Owner's description — «Always hand off to a human», line 1868",
+    "owner_verified": true
+  },
+  {
+    "topic": "installation and sign-in",
+    "question": "Is there a demo or tutorial on how to use LoadHunter?",
+    "answer": "Yes! On the dashboard (app.loadhunter.io), click your name in the sidebar footer → \"Tutorials\" for videos, or \"Book a demo\" on extension.loadhunt.ai and the team will walk through your lanes, boards and team setup.",
+    "handoff": "Only in the general cases",
+    "source": "Owner's description — «Web dashboard (app.loadhunter.io)», line 884; Owner's description — «Find built-in help», line 1281; Owner's description — «Install and first run», line 493; Owner's description — «Book a demo», line 507; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 1071",
+    "owner_verified": true
+  },
+  {
+    "topic": "installation and sign-in",
+    "question": "How do I sign up and set up LoadHunter on my load board after installing it?",
+    "answer": "1. Pin LoadHunter (puzzle icon → pin).\n2. Click the LoadHunter icon and sign in with your email, Google or Outlook. A new address starts a 14-day trial, no card needed.\n3. Open your load board and search as usual; the features appear in the rows.\n4. Turn features on or off in the popup \"Settings\" tab.",
+    "handoff": "Only in the general cases",
+    "source": "Confirmed by the owner, document 03.11.2026; Owner's description — «Sign-in and account», line 593; Owner's description — «Sign in», line 973; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 914; Owner's description — «Pin the extension to the toolbar», line 965; Owner's description — «Install and first run», line 492; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 1037; Owner's description — «Turn features on or off», line 996; Owner's description — «Turn features on or off», line 998",
+    "owner_verified": true
+  },
+  {
+    "topic": "installation and sign-in",
+    "question": "I can't log in or I get an error on the sign-in page. What should I do?",
+    "answer": "1. Try signing in again on a computer, from the extension popup or on app.loadhunter.io.\n2. If you see \"Email not allowed\", use a permanent, non-temporary email address.\n3. \"No seat available on your team\" means your team is at its seat limit — ask your team owner to free a seat.",
+    "handoff": "If the error repeats after retrying or the customer suspects someone else has access to the account (account security); If the error persists after retrying (the customer must contact support with their sign-in email, topic \"Account or access\")",
+    "source": "Owner's description — «LoadHunter does not appear on the load board», line 1311; Owner's description — «Sign in», line 976; Owner's description — «The sign-in link does not work or does not arrive», line 1360; Owner's description — «Sign-in (dashboard login page)», line 1818; Owner's description — «Sign-in (dashboard login page)», line 1816; loadhunt.ai — https://extension.loadhunt.ai/support (copy: sources/extension_support.txt), line 78",
+    "owner_verified": true
+  },
+  {
+    "topic": "installation and sign-in",
+    "question": "I signed in, but the load board still shows \"Log In\" and LoadHunter isn't active there.",
+    "answer": "The \"Log In\" message in the LoadHunter header means the extension itself isn't signed in.\n1. Click the LoadHunter icon in your browser toolbar and sign in there — or sign in on the dashboard (app.loadhunter.io) in the same browser.\n2. Reload the load board page (F5).",
+    "handoff": "Only in the general cases",
+    "source": "Owner's description — «Header shows \"Log In\"», line 1338; Owner's description — «Header shows \"Log In\"», line 1339; Owner's description — «Sign-in and account», line 603; Owner's description — «Basic checks for any problem», line 1297",
+    "owner_verified": true
+  },
+  {
+    "topic": "installation and sign-in",
+    "question": "How do I update the extension to the latest version?",
+    "answer": "LoadHunter updates by itself, usually after a browser restart. To update right away:\n1. In Chrome: open chrome://extensions, turn on \"Developer mode\" (top right) and click \"Update\".\n2. In Firefox: open about:addons, click the LoadHunter card → gear icon → \"Check for Updates\".",
+    "handoff": "Only in the general cases",
+    "source": "Owner's description — «Updates, feedback and release notes», line 939; Owner's description — «Update the extension», line 1222; Owner's description — «Update the extension», line 1223; Owner's description — «Update the extension», line 1224; Owner's description — «Update the extension», line 1226; Owner's description — «Update the extension», line 1227",
+    "owner_verified": true
+  },
+  {
+    "topic": "installation and sign-in",
+    "question": "How do I delete my account?",
+    "answer": "To delete your account, use \"Submit a privacy request\" on our privacy policy page or email support@loadhunter.io. If you pay for a plan, also cancel renewal in \"Manage Subscription\" in your dashboard.",
+    "handoff": "Always — deleting the account is a privacy request (account security); for a paying owner it also involves cancellation",
+    "source": "Confirmed by the owner, document 03.11.2026; Owner's description — «\"How do I delete my account?\"», line 1734; Owner's description — «\"How do I delete my account?\"», line 1735; Owner's description — «\"How do I delete my account?\"», line 1736; loadhunt.ai — https://extension.loadhunt.ai/privacy (copy: sources/extension_privacy.txt), line 139; loadhunt.ai — https://loadhunt.ai/privacy (copy: sources/site_privacy.txt), line 41",
+    "owner_verified": true
+  },
+  {
+    "topic": "installation and sign-in",
+    "question": "Does LoadHunter work on a phone or tablet? Is there a mobile app?",
+    "answer": "LoadHunter works only in a desktop browser — a Chrome-based browser or Firefox on a computer. Phones and tablets are not supported.",
+    "handoff": "Only in the general cases",
+    "source": "loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 1035; Owner's description — «Supported browsers», line 587; Owner's description — «Dashboard problems», line 1576",
+    "owner_verified": true
+  },
+  {
+    "topic": "installation and sign-in",
+    "question": "How do I install LoadHunter, and where do I find it?",
+    "answer": "LoadHunter needs a desktop or laptop; it does not work on phones or tablets.\n1. Add LoadHunter for free from the Chrome Web Store (Chrome and other Chromium browsers) or from Firefox Add-ons (Firefox).\n2. Pin it via the puzzle icon in your browser toolbar.\n3. Sign in and open your load board.",
+    "handoff": "Only in the general cases",
+    "source": "Owner's description — «Install LoadHunter», line 955; Owner's description — «Install LoadHunter», line 957; Owner's description — «Pin the extension to the toolbar», line 964; Owner's description — «Install LoadHunter», line 959; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 914; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 1039",
+    "owner_verified": true
+  },
+  {
+    "topic": "installation and sign-in",
+    "question": "Which browsers does LoadHunter support?",
+    "answer": "LoadHunter works in Chrome-based desktop browsers (Chrome and other Chromium browsers) and in Firefox, installed from the Chrome Web Store or Firefox Add-ons. Phones and tablets are not supported.",
+    "handoff": "Only in the general cases",
+    "source": "loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 901; Owner's description — «Supported browsers», line 586; Owner's description — «Supported browsers», line 585; Owner's description — «Supported browsers», line 587",
+    "owner_verified": true
+  },
+  {
+    "topic": "installation and sign-in",
+    "question": "Why do I keep getting signed out, or see \"Session incorrect\"?",
+    "answer": "LoadHunter keeps one active session per account, so signing in on another computer or browser ends the older one.\n1. Click \"Log out\" in the \"Your current session is expired\" message (on the dashboard: \"Log in again\").\n2. Sign in again and reload the board.\n3. If it happens again within minutes without signing in elsewhere, contact support.",
+    "handoff": "If the customer is signed out again within a few minutes without signing in anywhere else (possible account security issue); If the customer says they recently changed their Google or Microsoft password, or were signed out after logging out of the dashboard or another LoadHunter window",
+    "source": "Confirmed by the owner, document 03.11.2026; Owner's description — «\"Your current session is expired. Please re-login.\"», line 1345; Owner's description — «\"Your current session is expired. Please re-login.\"», line 1346; Owner's description — «\"Your current session is expired. Please re-login.\"», line 1347; Owner's description — «\"Your current session is expired. Please re-login.\"», line 1348; Owner's description — «\"Your current session is expired. Please re-login.\"», line 1349",
+    "owner_verified": true
+  },
+  {
+    "topic": "installation and sign-in",
+    "question": "How do I sign out or switch to another account?",
+    "answer": "1. To sign out, click your name in the extension popup (top right) → \"Log out\", or your avatar in the LoadHunter header on the board → \"Logout\".\n2. Then sign in with the other email — each email address is a separate account.",
+    "handoff": "Only in the general cases",
+    "source": "Owner's description — «Sign out», line 984; Owner's description — «Sign out», line 985; Owner's description — «Sign out», line 986; Owner's description — «\"How do I sign up, and how do I log in?\"», line 1605",
+    "owner_verified": true
+  },
+  {
+    "topic": "installation and sign-in",
+    "question": "Is there a password? I forgot my password.",
+    "answer": "LoadHunter doesn't use passwords. Sign in from the extension popup or the dashboard (app.loadhunter.io) with your email (we send a sign-in link), Google or Outlook — use the same address as before.",
+    "handoff": "Only in the general cases",
+    "source": "Confirmed by the owner, document 03.11.2026; Owner's description — «Sign-in and account», line 593; Owner's description — «Sign in», line 979; Owner's description — «\"How do I sign up, and how do I log in?\"», line 1605",
+    "owner_verified": true
+  },
+  {
+    "topic": "installation and sign-in",
+    "question": "Can I change my account type between Carrier and Dispatcher?",
+    "answer": "I'm sorry — the business type (broker, carrier or dispatcher) you choose on your first dashboard login can't be changed after registration.",
+    "handoff": "If the customer insists on changing their business type — the team checks this",
+    "source": "Confirmed by the owner, document 03.11.2026; Owner's description — «Sign-in and account», line 604; Owner's description — «Sign-in and account», line 605",
+    "owner_verified": true
+  },
+  {
+    "topic": "installation and sign-in",
+    "question": "Does LoadHunter read my emails? Why does it ask for email permission?",
+    "answer": "Only the conversations it manages: with Gmail connected, LoadHunter reads broker replies in those threads and sends from your mailbox. It never reads the rest of your inbox, and replies go through the OpenAI API, which doesn't train on them.",
+    "handoff": "If the customer wants to revoke access, delete their data, or suspects a data leak (account security)",
+    "source": "Confirmed by the owner, document 03.11.2026",
+    "owner_verified": true
+  },
+  {
+    "topic": "load boards",
+    "question": "Is LoadHunter a load board? Where do I find loads?",
+    "answer": "LoadHunter isn't a load board — it's a browser extension that works inside the load boards you already use. You find loads on your board, and LoadHunter adds rate, deadhead, route and broker context on top of them.",
+    "handoff": "Only in the general cases",
+    "source": "Owner's description — «What it is», line 293; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 1039; loadhunt.ai — https://loadhunt.ai (copy: sources/site_home.txt), line 34",
+    "owner_verified": true
+  },
+  {
+    "topic": "load boards",
+    "question": "Which load boards does LoadHunter work with? Does it work with my board or outside the US?",
+    "answer": "LoadHunter works on DAT One, Truckstop and Super Dispatch (Super Dispatch gets a smaller set of tools); other boards aren't supported. Our first commercial region is the United States.",
+    "handoff": "If the customer asks about another load board or another country and insists",
+    "source": "Confirmed by the owner, document 03.11.2026",
+    "owner_verified": true
+  },
+  {
+    "topic": "load boards",
+    "question": "Do I need my own load board subscription to use LoadHunter?",
+    "answer": "LoadHunter has no load feed of its own: it works inside the load board you are signed into. Some extras depend on your board plan; for example, DAT market conditions need DAT iQ access.",
+    "handoff": "Only in the general cases",
+    "source": "loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 1039; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 1057; Owner's description — «Map, route and market data problems», line 1517",
+    "owner_verified": true
+  },
+  {
+    "topic": "load boards",
+    "question": "Does LoadHunter work for cargo vans, sprinters or box trucks?",
+    "answer": "Yes, if your load board shows those loads. LoadHunter isn't a load board: it works on the postings DAT One, Truckstop or Super Dispatch show you, for any equipment type.",
+    "handoff": "Only in the general cases",
+    "source": "Confirmed by the owner, document 03.11.2026",
+    "owner_verified": true
+  },
+  {
+    "topic": "load boards",
+    "question": "Does my LoadHunter account have to match my load board account? Can I use it with several load board accounts?",
+    "answer": "No, they don't have to match. LoadHunter works on whatever board account is signed in in that browser, so several board accounts are fine — but only one LoadHunter session per account at a time.",
+    "handoff": "Only in the general cases",
+    "source": "Confirmed by the owner, document 03.11.2026",
+    "owner_verified": true
+  },
+  {
+    "topic": "load boards",
+    "question": "Does the load board need to stay open for auto-emailing and Telegram alerts to work?",
+    "answer": "Yes — auto-emailing and Telegram alerts work only while the load board tab with your search is open in your browser. If you close the tab or the browser, they stop until you open it again.",
+    "handoff": "Only in the general cases",
+    "source": "Confirmed by the owner, document 03.11.2026",
+    "owner_verified": true
+  },
+  {
+    "topic": "payment and free trial",
+    "question": "I paid, but my subscription still shows unpaid, inactive, trial or the old plan.",
+    "answer": "1. In the extension popup, click your name, then the refresh icon (\"Refresh account details\"), and reload the board.\n2. Check that you paid with your sign-in email — a purchase under a different email isn't attached automatically.\n3. If it still doesn't update, please share your sign-in email and payment date, and I'll pass this to our team.",
+    "handoff": "Always — money topic (paid, but the plan did not change)",
+    "source": "Confirmed by the owner, document 03.11.2026; Owner's description — «\"How do I connect the extension to my account?\"», line 1621; Owner's description — «\"How do I pay?\"», line 1647; Owner's description — «Always hand off to a human», line 1865; Owner's description — «Always hand off to a human», line 1875",
+    "owner_verified": true
+  },
+  {
+    "topic": "payment and free trial",
+    "question": "What is the difference between the plans? Which plan includes a feature?",
+    "answer": "Basic covers the essentials: 1 mailbox and template, Google Maps, filters, RPM+, click to call and profit calculator. Standard adds unlimited mailboxes, auto-emailing, Telegram alerts, the trucking map with tolls, factoring and reviews; Pro adds SmartBoard, auto-refresh and FMCSA lookup.",
+    "handoff": "If the customer wants to buy or change a plan, or asks for Enterprise pricing — money topic; and always in the general cases: money (prices, payments, refunds, discounts, plan changes), cancellation, angry customer, asks for a human, outage affecting several customers, account security",
+    "source": "Confirmed by the owner, document 03.11.2026; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 920; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 921; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 922; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 923; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 924; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 925; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 926; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 928; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 935; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 936; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 937; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 954; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 955; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 946; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 947; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 943; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 965; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 966; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 968; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 974; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 988",
+    "owner_verified": true
+  },
+  {
+    "topic": "payment and free trial",
+    "question": "How do I cancel my subscription?",
+    "answer": "Removing the extension does not cancel the subscription. The account owner cancels on the dashboard, and the plan stays active until the end of the paid period.\n1. Open \"Profile\" → \"Manage Subscription\".\n2. Cancel renewal in the billing portal.",
+    "handoff": "Always — cancellation (money topic); especially: if the customer is a team member (not the owner) and wants to cancel",
+    "source": "Owner's description — «\"How do I cancel?\"», line 1688; Owner's description — «\"How do I cancel?\"», line 1689; Owner's description — «\"How do I cancel?\"», line 1690; Owner's description — «\"How do I cancel?\"», line 1691; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 1043",
+    "owner_verified": true
+  },
+  {
+    "topic": "payment and free trial",
+    "question": "How much does LoadHunter cost?",
+    "answer": "Per dispatcher: Basic $9.99, Standard $14.99, Pro $29.99 a month, or $8.99, $13.49, $26.99 a month billed yearly. Teams save 10% per seat at 3 dispatchers and 20% from 4, on top of the yearly 10%.",
+    "handoff": "Always — money topic; especially: if the customer asks about Enterprise",
+    "source": "Confirmed by the owner, document 03.11.2026; Owner's description — «Plans and prices», line 382; Owner's description — «Plans and prices», line 383; Owner's description — «Plans and prices», line 384; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 917; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 932; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 962; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 914; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 1041; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 991; Owner's description — «\"How is the price worked out? What is a seat?\"», line 1636",
+    "owner_verified": true
+  },
+  {
+    "topic": "payment and free trial",
+    "question": "My payment or renewal failed. How do I pay again?",
+    "answer": "When a payment fails, the plan shows \"Unpaid\" and features stop for the whole team.\n1. The team owner clicks \"Manage Subscription\" on the red \"Your subscription is unpaid\" banner on the dashboard home.\n2. Update the payment method and pay.\n3. In the popup, click your name → \"Refresh account details\", then reload the board.",
+    "handoff": "Always — money topic; especially: if the customer is a team member, not the owner",
+    "source": "Confirmed by the owner, document 03.11.2026; Owner's description — «\"My payment failed or my card was declined. What now?\"», line 1710; Owner's description — «\"My payment failed or my card was declined. What now?\"», line 1712; Owner's description — «Pay an unpaid subscription (owner)», line 1769; Owner's description — «\"My payment failed or my card was declined. What now?\"», line 1715; Owner's description — «\"My payment failed or my card was declined. What now?\"», line 1716",
+    "owner_verified": true
+  },
+  {
+    "topic": "payment and free trial",
+    "question": "How do I upgrade, downgrade or change my plan or billing period?",
+    "answer": "Only the team owner can change the plan (trial accounts buy a plan on the \"Billing\" page instead).\n1. Open dashboard → \"Profile\" → \"Manage Subscription\".\n2. In the billing portal, upgrade or downgrade the plan, change the number of seats or update the payment method.\n3. In the popup, click your name → \"Refresh account details\", then reload the board.",
+    "handoff": "Always — money topic (plan change)",
+    "source": "Confirmed by the owner, document 03.11.2026; Owner's description — «\"How do I upgrade, downgrade or change seats?\"», line 1674; Owner's description — «\"How do I upgrade, downgrade or change seats?\"», line 1675; Owner's description — «\"How do I upgrade, downgrade or change seats?\"», line 1677; Owner's description — «Upgrade to Pro, change seats or update the card (owner)», line 1763; Owner's description — «\"How do I pay?\"», line 1646",
+    "owner_verified": true
+  },
+  {
+    "topic": "payment and free trial",
+    "question": "Can I get a refund?",
+    "answer": "I understand. I can't approve or refuse refunds myself, but I'll pass your request to our team right away — please share the email you sign in with and the date of the payment.",
+    "handoff": "Always — money topic (refund)",
+    "source": "Owner's description — «\"Can I get a refund?\"», line 1698; Owner's description — «\"Can I get a refund?\"», line 1699; Owner's description — «Always hand off to a human», line 1875",
+    "owner_verified": true
+  },
+  {
+    "topic": "payment and free trial",
+    "question": "Do you have promo codes, discounts or a referral program?",
+    "answer": "Promo codes go on the Stripe checkout page when you buy a plan; I can't create, apply or add them afterwards. Annual billing saves 10%, and teams save 10% per seat at 3 dispatchers, 20% from 4.",
+    "handoff": "Always — money topic (discounts, promo codes); especially: if the customer asks about a referral program or partner offers",
+    "source": "Confirmed by the owner, document 03.11.2026; Owner's description — «\"Do you have promo codes or a referral program?\"», line 1722; Owner's description — «\"Do you have promo codes or a referral program?\"», line 1723; Owner's description — «\"Do you have promo codes or a referral program?\"», line 1724; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 914; loadhunt.ai — https://extension.loadhunt.ai/offers (copy: sources/extension_offers.txt), line 19",
+    "owner_verified": true
+  },
+  {
+    "topic": "payment and free trial",
+    "question": "Is there a free trial, and how long is it?",
+    "answer": "Yes — a 14-day free trial, no card needed. It starts when you sign in with a new email address.",
+    "handoff": "If the customer asks to extend or restart the free trial",
+    "source": "Confirmed by the owner, document 03.11.2026",
+    "owner_verified": true
+  },
+  {
+    "topic": "payment and free trial",
+    "question": "What is included or limited during the free trial?",
+    "answer": "Everything in Pro, with limited emails, map requests and factoring checks (see \"Trial limits left\"). Adding mailboxes or new templates, inviting team members and importing rate confirmations need a paid plan.",
+    "handoff": "If the customer asks how many emails / maps / checks are left in the trial (we do not give numbers)",
+    "source": "Confirmed by the owner, document 03.11.2026",
+    "owner_verified": true
+  },
+  {
+    "topic": "payment and free trial",
+    "question": "Will I be charged automatically when the free trial ends?",
+    "answer": "No card is needed for the trial. When it ends, LoadHunter features stop on the load boards until you buy a plan on the dashboard \"Billing\" page; you can still sign in and open the dashboard.",
+    "handoff": "Always — money topic; especially: if the customer bought or wants to buy during the free trial",
+    "source": "Owner's description — «\"How long is the trial, do I need a card, and what happens at the end?\"», line 1625; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 914; Owner's description — «\"How long is the trial, do I need a card, and what happens at the end?\"», line 1629; Owner's description — «\"How long is the trial, do I need a card, and what happens at the end?\"», line 1630; Owner's description — «\"How long is the trial, do I need a card, and what happens at the end?\"», line 1631",
+    "owner_verified": true
+  },
+  {
+    "topic": "payment and free trial",
+    "question": "Where is the \"Manage Subscription\" button?",
+    "answer": "It is on the dashboard \"Profile\" page, for the team owner of a paid plan only; trial accounts use the \"Billing\" page. While unpaid, use \"Manage Subscription\" on the red \"Your subscription is unpaid\" banner on the dashboard home.",
+    "handoff": "Always — money topic",
+    "source": "Owner's description — «Billing and cancellation as the user sees it», line 930; Owner's description — «\"How do I pay?\"», line 1646; Owner's description — «\"My payment failed or my card was declined. What now?\"», line 1713; Owner's description — «\"My payment failed or my card was declined. What now?\"», line 1712; Owner's description — «Always hand off to a human», line 1870",
+    "owner_verified": true
+  },
+  {
+    "topic": "payment and free trial",
+    "question": "Can I extend or restart my free trial?",
+    "answer": "I can't extend or restart a trial myself, but I can pass your request to our team. Please share the email address you signed up with.",
+    "handoff": "Always — the team decides on extending or restarting the free trial (money topic)",
+    "source": "Owner's description — «\"How long is the trial, do I need a card, and what happens at the end?\"», line 1632; Owner's description — «Always hand off to a human», line 1866; Owner's description — «Always hand off to a human», line 1875",
+    "owner_verified": true
+  },
+  {
+    "topic": "payment and free trial",
+    "question": "Why was I charged twice, or charged after cancelling?",
+    "answer": "I'm sorry about that — I'll pass your case on to our team right away. Please share the email you sign in with and the date of each charge, but please never send card numbers in chat.",
+    "handoff": "Always — money topic (double charge / charge after cancellation)",
+    "source": "Owner's description — «Always hand off to a human», line 1863; Owner's description — «Always hand off to a human», line 1864; Owner's description — «Always hand off to a human», line 1875",
+    "owner_verified": true
+  },
+  {
+    "topic": "payment and free trial",
+    "question": "Where can I find my invoices or receipts?",
+    "answer": "For a copy of an invoice or receipt, please contact us through the Support page (topic \"Billing or invoice\") or at support@loadhunter.io. Your dashboard \"Profile\" page also shows your current plan and the next payment date.",
+    "handoff": "Always — money topic (invoices)",
+    "source": "Owner's description — «\"When is my next payment? Where are my invoices?\"», line 1706; loadhunt.ai — https://extension.loadhunt.ai/support (copy: sources/extension_support.txt), line 26; Owner's description — «\"When is my next payment? Where are my invoices?\"», line 1703; Owner's description — «\"When is my next payment? Where are my invoices?\"», line 1704",
+    "owner_verified": true
+  },
+  {
+    "topic": "payment and free trial",
+    "question": "How do I check my subscription status or next payment date?",
+    "answer": "Your plan badge is next to your name in the popup (such as \"Trial\" or \"Unpaid\"). The dashboard \"Profile\" page shows \"Current plan:\" and \"Next Payment\" if it renews, \"Valid until\" if cancelled, or \"Payment Date\" if a payment failed.",
+    "handoff": "Always — money topic",
+    "source": "Owner's description — «Check your plan or refresh it after paying», line 990; Owner's description — «\"When is my next payment? Where are my invoices?\"», line 1703; Owner's description — «\"When is my next payment? Where are my invoices?\"», line 1704; Owner's description — «\"When is my next payment? Where are my invoices?\"», line 1705",
+    "owner_verified": true
+  },
+  {
+    "topic": "payment and free trial",
+    "question": "Is there a limit on emails, or a cost for extra sending email addresses?",
+    "answer": "Paid plans have no LoadHunter sending limit (your email provider's limits still apply), while the free trial has limited emails — see \"Trial limits left\". Basic includes 1 mailbox and 1 template; Standard and Pro have unlimited.",
+    "handoff": "Always — money topic",
+    "source": "Confirmed by the owner, document 03.11.2026; Owner's description — «Plans, trial and limits as the code enforces them», line 914; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 920; Owner's description — «Emails & Templates page», line 899; Owner's description — «Emails & Templates page», line 901; Owner's description — «Emails & Templates page», line 900; Owner's description — «\"How long is the trial, do I need a card, and what happens at the end?\"», line 1626",
+    "owner_verified": true
+  },
+  {
+    "topic": "team",
+    "question": "How do I add a dispatcher (seat) and invite them to my team?",
+    "answer": "The team owner or manager invites from the dashboard; the invitation link works for 7 days.\n1. Open \"Profile\" → \"My team\" and check \"(N out of M spots used)\".\n2. If all spots are used, the owner first adds seats in \"Manage Subscription\".\n3. Click \"Add Account\", enter the person's email and click \"Send invite\".",
+    "handoff": "If extra seats need to be bought (plan change) — money topic; and always in the general cases: money (prices, payments, refunds, discounts, plan changes), cancellation, angry customer, asks for a human, outage affecting several customers, account security",
+    "source": "Owner's description — «\"How do I add or remove dispatchers?\"», line 1655; Owner's description — «Invite a dispatcher (owner or manager)», line 1780; Owner's description — «Invite a dispatcher (owner or manager)», line 1781; Owner's description — «Invite a dispatcher (owner or manager)», line 1782; Owner's description — «\"How do I add or remove dispatchers?\"», line 1659; Owner's description — «\"How do I add or remove dispatchers?\"», line 1658",
+    "owner_verified": true
+  },
+  {
+    "topic": "team",
+    "question": "I can't add a team member: it asks me to upgrade or says the user already has a subscription.",
+    "answer": "1. \"{email} already has subscription\" means that person has their own plan or is on another team: invite them after their plan ends or they leave that team.\n2. \"All seats are in use\" means the owner needs to add seats in \"Manage Subscription\".\n3. On a free trial, \"My team\" shows an upgrade screen: inviting needs a paid plan.",
+    "handoff": "If the customer needs to buy a plan or extra seats — money topic; If the \"My team\" tab shows \"Upgrade Plan\"; and always in the general cases: money (prices, payments, refunds, discounts, plan changes), cancellation, angry customer, asks for a human, outage affecting several customers, account security",
+    "source": "Confirmed by the owner, document 03.11.2026; Owner's description — «Teams and seats», line 923; Owner's description — «Team invites», line 1568; Owner's description — «Team page», line 1841; Owner's description — «Team page», line 1842",
+    "owner_verified": true
+  },
+  {
+    "topic": "team",
+    "question": "Can several people or computers use the same account?",
+    "answer": "No — LoadHunter keeps one active session per account, so each new sign-in ends the session on the other computer. Each dispatcher needs their own email and their own seat on the team.",
+    "handoff": "Only in the general cases",
+    "source": "Owner's description — «\"Can my dispatchers share one login?\"», line 1614; Owner's description — «\"Can my dispatchers share one login?\"», line 1615; Owner's description — «\"Can my dispatchers share one login?\"», line 1616",
+    "owner_verified": true
+  },
+  {
+    "topic": "team",
+    "question": "How much does an extra seat cost?",
+    "answer": "Each dispatcher seat costs your plan's rate: Basic $9.99, Standard $14.99 or Pro $29.99 a month, or $8.99, $13.49 or $26.99 a month billed yearly. Teams save 10% per seat at 3 dispatchers, 20% from 4, plus 10% yearly.",
+    "handoff": "Always — money topic",
+    "source": "Confirmed by the owner, document 03.11.2026; Owner's description — «\"How is the price worked out? What is a seat?\"», line 1636; Owner's description — «Plans and prices», line 382; Owner's description — «Plans and prices», line 383; Owner's description — «Plans and prices», line 384; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 917; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 932; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 962; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 914; Owner's description — «\"How is the price worked out? What is a seat?\"», line 1640",
+    "owner_verified": true
+  },
+  {
+    "topic": "team",
+    "question": "The team invitation email didn't arrive or the link expired.",
+    "answer": "The invitation link works for 7 days, only once, and needs a free team seat when clicked. Please ask your team owner or manager to check free spots on \"Profile\" → \"My team\" and send a new invite.",
+    "handoff": "If the message \"This link is no longer valid\" appears and the new invitation still does not work",
+    "source": "Owner's description — «\"How do I add or remove dispatchers?\"», line 1658; Owner's description — «\"How do I add or remove dispatchers?\"», line 1660; Owner's description — «Sign-in (dashboard login page)», line 1819; Owner's description — «Accept an invite (new team member)», line 1790; Owner's description — «\"How do I add or remove dispatchers?\"», line 1655",
+    "owner_verified": true
+  },
+  {
+    "topic": "team",
+    "question": "Can all dispatchers on my team send emails to brokers from the same company email address?",
+    "answer": "Yes. Each dispatcher signs in with their own email and seat and connects the company mailbox in \"Emails & Templates\" → \"Add Email\"; on Basic that must be their only connected email (Standard and Pro allow unlimited).",
+    "handoff": "Only in the general cases",
+    "source": "Confirmed by the owner, document 03.11.2026",
+    "owner_verified": true
+  },
+  {
+    "topic": "team",
+    "question": "How do I remove a dispatcher from my team, and stop paying for that seat?",
+    "answer": "The team owner can do it this way:\n1. Dashboard → \"Profile\" → \"My team\" → ⋮ next to the person → \"Remove Account\", then confirm with \"Remove Account\".\n2. Removing someone frees the seat but does not lower the bill.\n3. To pay for fewer seats, open \"Manage Subscription\" and reduce the seats to the people left, owner included.",
+    "handoff": "Always — money topic (changing the number of seats / the subscription)",
+    "source": "Owner's description — «Remove a dispatcher and pay for fewer seats (owner)», line 1794; Owner's description — «Remove a dispatcher and pay for fewer seats (owner)», line 1796; Owner's description — «\"How do I add or remove dispatchers?\"», line 1665",
+    "owner_verified": true
+  },
+  {
+    "topic": "errors",
+    "question": "The one-click email (or call) button disappeared from the load board. How do I get it back?",
+    "answer": "The buttons appear only when the board shows a broker email or phone; email buttons aren't available on Super Dispatch.\n1. In the popup \"Settings\" tab, pick your board page.\n2. Turn on \"Email Actions\" (email button) or \"Phone Actions\" (\"Call\" button).\n3. Reload the page (F5); if still missing, try your avatar → \"Clear cache\".",
+    "handoff": "If the button is still missing on a supported page after reloading and \"Clear cache\", even though the feature is turned on and included in the plan (bug)",
+    "source": "Confirmed by the owner, document 03.11.2026; Owner's description — «Feature list and the lowest plan that unlocks it in the extension», line 666; Owner's description — «Feature list and the lowest plan that unlocks it in the extension», line 667; Owner's description — «Some buttons or features are missing», line 1322; Owner's description — «Some buttons or features are missing», line 1324; Owner's description — «Some buttons or features are missing», line 1326; Owner's description — «Basic checks for any problem», line 1297; Owner's description — «Basic checks for any problem», line 1298; Owner's description — «Some buttons or features are missing», line 1328",
+    "owner_verified": true
+  },
+  {
+    "topic": "errors",
+    "question": "I can't send emails to brokers, or I get an error when sending.",
+    "answer": "Please share the exact message.\n1. \"No email and/or template…\" — connect an address and create a template in \"Emails & Templates\", then pick it in \"Select template\".\n2. \"…requires re-authentication\" or \"rejected the login\" — on that address click ⋮ → \"Reconnect\".\n3. \"Your mail server refused to send this email.\" — your provider's sending limit or spam filter.",
+    "handoff": "If the error remains after \"Reconnect\"; if \"Your mail server refused to send this email.\" continues after sending fewer emails and checking with the email provider; if emails went to the wrong broker or from the wrong mailbox",
+    "source": "Confirmed by the owner, document 03.11.2026; Owner's description — «Email sending errors», line 1426; Owner's description — «Email sending errors», line 1428; Owner's description — «Email sending errors», line 1446; Owner's description — «Email sending errors», line 1447; Owner's description — «Email sending errors», line 1448; Owner's description — «Email sending errors», line 1449; Owner's description — «Email sending errors», line 1450; Owner's description — «Email sending errors», line 1451; Owner's description — «Email sending errors», line 1453; Owner's description — «Always hand off to a human», line 2127; Owner's description — «Always hand off to a human», line 2128",
+    "owner_verified": true
+  },
+  {
+    "topic": "errors",
+    "question": "Is LoadHunter down? Nothing works or I get a server error.",
+    "answer": "Sorry for the trouble — please reload the board and try signing out and back in. I am passing this to our team now; please share the exact message, the board and page, and when it started.",
+    "handoff": "Always — possible outage affecting several customers (\"is it down?\"); hand off with the exact message, the board and the time it started.",
+    "source": "loadhunt.ai — https://extension.loadhunt.ai/support (copy: sources/extension_support.txt), line 74; loadhunt.ai — https://extension.loadhunt.ai/support (copy: sources/extension_support.txt), line 46; Owner's description — «The basics», line 4049; Owner's description — «Basic checks for any problem», line 1297; Owner's description — «When to contact support», line 1589",
+    "owner_verified": true
+  },
+  {
+    "topic": "errors",
+    "question": "LoadHunter isn't showing or working on my load board, or some of its tools are missing.",
+    "answer": "LoadHunter works in a desktop browser.\n1. Reload the page (F5) and make sure the extension is enabled and you are signed in.\n2. For missing tools, turn them on for that board page in the popup \"Settings\" tab and check your plan badge.\n3. Still missing? Avatar → \"Clear cache\", update LoadHunter, turn off VPN or other board extensions.",
+    "handoff": "If the header, or a feature that is turned on and included in the plan, is missing on a supported page after a browser restart, update and \"Clear cache\"; If the tools are missing on a DAT One page other than \"Search Loads\", \"Search Trucks\" or \"My Trucks\"",
+    "source": "Owner's description — «LoadHunter does not appear on the load board», line 1308; Owner's description — «LoadHunter does not appear on the load board», line 1309; Owner's description — «LoadHunter does not appear on the load board», line 1311; Owner's description — «LoadHunter does not appear on the load board», line 1313; Owner's description — «LoadHunter does not appear on the load board», line 1314; Owner's description — «LoadHunter does not appear on the load board», line 1315; Owner's description — «Some buttons or features are missing», line 1322; Owner's description — «Some buttons or features are missing», line 1323; Owner's description — «Basic checks for any problem», line 1298; Owner's description — «Basic checks for any problem», line 1299; Owner's description — «Basic checks for any problem», line 1300; Owner's description — «LoadHunter does not appear on the load board», line 1317; Owner's description — «Always hand off to a human», line 2135; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 1039",
+    "owner_verified": true
+  },
+  {
+    "topic": "errors",
+    "question": "How do I contact support or talk to a real person?",
+    "answer": "You're in the right place: I've passed your message to our team, and a person will reply here. You can also email support@loadhunter.io or use the form at extension.loadhunt.ai/support.",
+    "handoff": "Always when the customer asks for a human.",
+    "source": "Confirmed by the owner, document 03.11.2026; Owner's description — «The basics», line 4045; loadhunt.ai — https://extension.loadhunt.ai/support (copy: sources/extension_support.txt), lines 20 and 29; Owner's description — «Live chat with the support team (all three sites)», line 4067; Owner's description — «Which route to use», line 4063; Owner's description — «When to contact support», line 1589; Owner's description — «When to contact support», line 1590",
+    "owner_verified": true
+  },
+  {
+    "topic": "errors",
+    "question": "Telegram load alerts aren't arriving.",
+    "answer": "Alerts come from DAT One \"Search Loads\" and Truckstop, only while the board tab is open.\n1. Standard plan or above, and \"Telegram messaging\" on in the popup \"Settings\" tab.\n2. The header shows \"Connected\".\n3. The search is ticked under \"Current Searches\" and the bot isn't blocked.\n4. With \"Apply advanced filters\" on, filtered loads aren't sent.",
+    "handoff": "If alerts do not arrive although all checks are fine, if a bot error repeats after reconnecting, or if alerts go to a chat that is not the customer's or continue after \"Disconnect\"",
+    "source": "Confirmed by the owner, document 03.11.2026; Owner's description — «Telegram alerts do not arrive», line 1491; Owner's description — «Telegram alerts do not arrive», line 1492; Owner's description — «Telegram alerts do not arrive», line 1493; Owner's description — «Telegram alerts do not arrive», line 1494; Owner's description — «Telegram alerts do not arrive», line 1495; Owner's description — «Telegram alerts do not arrive», line 1496; Owner's description — «Telegram alerts do not arrive», line 1500; Owner's description — «Always hand off to a human», line 2129; Owner's description — «Always hand off to a human», line 2130",
+    "owner_verified": true
+  },
+  {
+    "topic": "errors",
+    "question": "My factoring company keeps asking me to reconnect, or the factoring check doesn't work.",
+    "answer": "Your factoring login can expire; logging out of the extension or reinstalling it also clears it.\n1. If the board shows \"Reconnect to Factoring\", click \"Reconnect\" and log in again (or use the reconnect icon on the dashboard \"Factoring\" page).\n2. Make sure the extension is up to date and \"Factoring Score\" is on in the popup \"Settings\" tab.",
+    "handoff": "If the connection problem persists after \"Reconnect\"; never ask for or accept factoring passwords in the chat",
+    "source": "Owner's description — «Factoring problems», line 1507; Owner's description — «Connect your factoring company (Standard and above)», line 1201; Owner's description — «Why did my settings change or reset?», line 1931; Owner's description — «Reinstall the extension», line 1235; Owner's description — «Factoring problems», line 1505; Owner's description — «Factoring problems», line 1510; Owner's description — «Factoring problems», line 1511; Owner's description — «Always hand off to a human», line 2131",
+    "owner_verified": true
+  },
+  {
+    "topic": "errors",
+    "question": "The map shows the wrong location, route, deadhead or tolls.",
+    "answer": "1. Wrong route or stop: open the full-screen map and correct the stops (\"Enter location...\", drag to reorder).\n2. Deadhead (DH-O / DH-D) is taken as given by the load board.\n3. Toll amounts are estimates using the price without a transponder, so with a pass such as E-ZPass the real toll may be lower.",
+    "handoff": "If the route is still wrong after correcting the stops in the full-screen map (bug)",
+    "source": "Owner's description — «Maps and tolls», line 2011; Owner's description — «Use the map», line 1167; Owner's description — «Columns», line 742; Owner's description — «Maps and tolls», line 2007; Owner's description — «Maps and tolls», line 2008; Owner's description — «Maps and tolls», line 2010",
+    "owner_verified": true
+  },
+  {
+    "topic": "errors",
+    "question": "When will a fix or new version be available?",
+    "answer": "I can't give a date for a fix or a new version. LoadHunter updates by itself, usually after a browser restart; if you reported a bug, you can follow its status on the dashboard \"Bug Reports\" page.",
+    "handoff": "If the customer is waiting for a fix for a specific bug that persists after the documented steps, or insists on a deadline; If the message \"LoadHunter v{X} is available\" appears and restarting the browser does not update the extension",
+    "source": "Owner's description — «Updates, feedback and release notes», line 939; Owner's description — «Updates, feedback and release notes», line 940; Owner's description — «Updates, feedback and release notes», line 943; Owner's description — «\"LoadHunter v{X} is available\" or an outdated-version warning», line 1550; Owner's description — «Report a bug or suggest a feature», line 1277",
+    "owner_verified": true
+  },
+  {
+    "topic": "errors",
+    "question": "Windows, tabs or popups won't close, or parts of the page look broken.",
+    "answer": "1. Reload the page (F5).\n2. LoadHunter header → your avatar → \"Clear cache\".\n3. Update LoadHunter and the browser, and turn off VPN and other extensions that change the board.\n4. In SmartBoard, if columns look wrong, use \"Configure table\" → \"Reset columns\"; if you see \"Something went wrong\", click \"Try again\" or reload.",
+    "handoff": "If the problem persists after these steps (bug) — hand off with a screenshot, the browser and the extension version",
+    "source": "Owner's description — «Basic checks for any problem», line 1297; Owner's description — «Basic checks for any problem», line 1298; Owner's description — «Basic checks for any problem», line 1299; Owner's description — «Basic checks for any problem», line 1300; Owner's description — «SmartBoard problems», line 1536; Owner's description — «SmartBoard problems», line 1532",
+    "owner_verified": true
+  },
+  {
+    "topic": "errors",
+    "question": "Is there an auto-refresh? New loads don't appear automatically on the load board.",
+    "answer": "Automatic refresh is part of SmartBoard (Pro plan); it is off by default and applies to all searches.\n1. Click \"Auto\" in the SmartBoard toolbar.\n2. Choose \"5s\", \"10s\", \"30s\" or \"Custom\" (5 seconds or more).\n3. Switch on \"Enable\".\n4. After you scroll down, a \"New matches: N\" button shows new loads.",
+    "handoff": "If new loads do not appear even with \"Auto\" refresh turned on (bug)",
+    "source": "Owner's description — «Refresh SmartBoard automatically», line 1147; Owner's description — «Refresh SmartBoard automatically», line 1148; Owner's description — «Refresh SmartBoard automatically», line 1150; Owner's description — «Toolbar and footer», line 775; Owner's description — «Toolbar and footer», line 784; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 968",
+    "owner_verified": true
+  },
+  {
+    "topic": "errors",
+    "question": "Auto-emailing is on but doesn't send emails.",
+    "answer": "Works on DAT One \"Search Loads\" and Truckstop, only while the board tab is open.\n1. Standard or above, with \"Auto Emailing\" on in the popup \"Settings\" tab.\n2. A criterion is filled, \"Enabled\" is on and a template is selected.\n3. Only new loads with a broker email go out, once each; ignored brokers or states are skipped.",
+    "handoff": "If it does not send although all checks are met, or if unexpected auto-emails go out / go to the wrong broker",
+    "source": "Confirmed by the owner, document 03.11.2026; Owner's description — «Auto-emailing does not send», line 1467; Owner's description — «Auto-emailing does not send», line 1468; Owner's description — «Auto-emailing does not send», line 1469; Owner's description — «Auto-emailing does not send», line 1470; Owner's description — «Auto-emailing does not send», line 1471; Owner's description — «Auto-emailing does not send», line 1472; Owner's description — «Always hand off to a human», line 2127",
+    "owner_verified": true
+  },
+  {
+    "topic": "errors",
+    "question": "The timeline (built-in TMS) doesn't work, or a rate confirmation won't upload.",
+    "answer": "The \"Timeline\" page is in Standard and Pro; \"Import Rate Confirmation\" also needs a paid plan, not the free trial.\n1. Use only PDF files up to 3 MB.\n2. If parsing fails, try again or fill the load by hand.\n3. Check the filled fields before \"Create Load\" — the reading is automatic and can be wrong.",
+    "handoff": "If the import repeatedly fails on a valid PDF under 3 MB",
+    "source": "Confirmed by the owner, document 03.11.2026; Owner's description — «Saved loads and the dashboard TMS pages», line 878; Owner's description — «Rate confirmation import (dashboard \"Timeline\")», line 2023; Owner's description — «Rate confirmation import (dashboard \"Timeline\")», line 2024; Owner's description — «Error messages → what to tell the customer», line 2121; Owner's description — «Rate confirmation import (dashboard \"Timeline\")», line 2029; Owner's description — «Always hand off to a human», line 2132",
+    "owner_verified": true
+  },
+  {
+    "topic": "errors",
+    "question": "The filters (ignored states, brokers, duplicates) don't work properly.",
+    "answer": "\"Ignore brokers\" matches the whole company name exactly (part of a name does not match) — copy it with \"Copy company name\". Lists apply to one search unless \"Global Mode\" is on — the popup title shows \"(local)\" or \"(global)\".",
+    "handoff": "If the filters still do not work after matching the name exactly and checking \"Global Mode\" (bug)",
+    "source": "Owner's description — «Ignore lists, hide duplicates and hide cancelled: how do they match?», line 1977; Owner's description — «Ignore lists, hide duplicates and hide cancelled: how do they match?», line 1978; Owner's description — «Ignore lists, hide duplicates and hide cancelled: how do they match?», line 1983",
+    "owner_verified": true
+  },
+  {
+    "topic": "errors",
+    "question": "LoadHunter makes my load board slow or freeze.",
+    "answer": "Please try these steps:\n1. Reload the board page (F5).\n2. LoadHunter header → your avatar → \"Clear cache\".\n3. Update LoadHunter and your browser to the latest version.\n4. Turn off VPN extensions and other extensions that change your load board, and check that your internet connection is stable.",
+    "handoff": "If the board stays slow or freezes after all the basic steps (bug) — hand off with the browser, the extension version and the board",
+    "source": "Owner's description — «Basic checks for any problem», line 1297; Owner's description — «Basic checks for any problem», line 1298; Owner's description — «Basic checks for any problem», line 1299; Owner's description — «Basic checks for any problem», line 1300; Owner's description — «Basic checks for any problem», line 1301",
+    "owner_verified": true
+  },
+  {
+    "topic": "errors",
+    "question": "SmartBoard doesn't work or shows no loads.",
+    "answer": "SmartBoard is included in Pro and the trial, and runs only on DAT One \"Search Loads\", \"Search Trucks\", \"My Trucks\" and the Truckstop load search page.\n1. \"Loading SmartBoard…\" clears within 15 seconds — otherwise reload.\n2. \"No postings match your current filters\": clear filters or ignore lists.\n3. Loads without a rate are hidden by \"Min Rate\"/\"Min RPM+\" unless \"$?\" is on.",
+    "handoff": "If \"Something went wrong\" repeats or the table is missing after reloading (bug)",
+    "source": "Owner's decision, document 03.11.2026, section 6; Owner's description — «Why doesn't SmartBoard appear or turn on?», line 1906; Owner's description — «Why doesn't SmartBoard appear or turn on?», line 1908; Owner's description — «Why doesn't SmartBoard appear or turn on?», line 1909; Owner's description — «Why doesn't SmartBoard appear or turn on?», line 1911; Owner's description — «SmartBoard problems», line 1533; Owner's description — «SmartBoard problems», line 1532",
+    "owner_verified": true
+  },
+  {
+    "topic": "errors",
+    "question": "The email template editor won't save or looks wrong.",
+    "answer": "1. If saving fails with \"This name for template is already used! …\", use a unique name.\n2. Basic includes 1 template, so edit your existing one (⋮ → \"Edit\"); on the free trial, new templates need a paid plan.\n3. To check a template, use \"Send test email\" in the popup \"Templates\" tab; it goes to you.",
+    "handoff": "If the editor still does not save or looks wrong after these steps (bug)",
+    "source": "Confirmed by the owner, document 03.11.2026; Owner's description — «Template changes or a missing template», line 1462; Owner's description — «Create or edit an email template», line 1033; Owner's description — «Cannot add another email address or template», line 1419; Owner's description — «Cannot add another email address or template», line 1420; Owner's description — «Send a test email», line 1049; Owner's description — «Send a test email», line 1050",
+    "owner_verified": true
+  },
+  {
+    "topic": "errors",
+    "question": "Click-to-call doesn't work.",
+    "answer": "The \"Call\" button opens your computer's default calling app; please make sure \"Phone Actions\" is on in the popup \"Settings\" tab for your board page. You can also copy the number with the copy button next to it.",
+    "handoff": "If the button is missing or does not respond after these steps (bug)",
+    "source": "Owner's description — «SMS and calls», line 832; Owner's description — «Call a broker», line 1083; Owner's description — «Call a broker», line 1084; Owner's description — «Feature list and the lowest plan that unlocks it in the extension», line 667",
+    "owner_verified": true
+  },
+  {
+    "topic": "errors",
+    "question": "I get an access or connection error. Can a VPN cause it?",
+    "answer": "Yes — VPN extensions (even running in the background) and other extensions that change your load board can break the board or LoadHunter. Turn them off, reload the board and check again, and make sure your internet connection is stable.",
+    "handoff": "If the error remains after turning off the VPN and other extensions; if it is about account access / a suspected compromised account — always (account security)",
+    "source": "Owner's description — «Can other extensions or software break LoadHunter?», line 1924; Owner's description — «Can other extensions or software break LoadHunter?», line 1926; Owner's description — «Basic checks for any problem», line 1301",
+    "owner_verified": true
+  },
+  {
+    "topic": "errors",
+    "question": "A city or location from a posting isn't recognized.",
+    "answer": "If the map shows \"Route unavailable\", LoadHunter couldn't locate the stops; open the full-screen map, if available, and correct them (\"Enter location...\"). In SMS, \"Origin not found\"/\"Destination not found\" means the load lacks that city; the SMS still sends.",
+    "handoff": "If the location is still not recognized after correcting the stops, or the full-screen button does not open (bug)",
+    "source": "Confirmed by the owner, document 03.11.2026; Owner's description — «Maps and tolls», line 2011; Owner's description — «SMS problems», line 1479",
+    "owner_verified": true
+  },
+  {
+    "topic": "features",
+    "question": "Which factoring companies can I connect, and how do I connect or change mine?",
+    "answer": "Factoring is from Standard, one company at a time: Triumph, RTS Financial, Wex, JD Factors, Compass, Capital Depot, Great Plains, Pro Funding, Partners Funding Inc or Love's Financial.\n1. Install and update the extension.\n2. Dashboard → \"Factoring\" → \"Connect\" on your company.\n3. Log in in the window that opens and keep it open until \"Connected to {name}!\".",
+    "handoff": "If connecting fails after \"Connect\"/\"Reconnect\"; never ask for or accept factoring passwords in the chat",
+    "source": "Confirmed by the owner, document 03.11.2026; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 1049; Owner's description — «Connect your factoring company (Standard and above)», line 1193; Owner's description — «Connect your factoring company (Standard and above)», line 1194; Owner's description — «Connect your factoring company (Standard and above)», line 1195; Owner's description — «Connect your factoring company (Standard and above)», line 1196; Owner's description — «Factoring ratings (Standard and above)», line 852; Owner's description — «Connect your factoring company (Standard and above)», line 1200; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 946; Owner's description — «Always hand off to a human», line 2131",
+    "owner_verified": true
+  },
+  {
+    "topic": "features",
+    "question": "Can I use several sending email addresses, or change the one that sends my emails?",
+    "answer": "Yes on Standard and Pro (unlimited email accounts); Basic includes 1 connected email, and the free trial can't add addresses.\n1. Add addresses in the dashboard → \"Emails & Templates\" → \"Add Email\".\n2. Each template sends from its linked address; to change it, edit the template (⋮ → \"Edit\") and set \"Selected Email\".\n3. Or pick another address's template in \"Select template\".",
+    "handoff": "Only in the general cases",
+    "source": "Confirmed by the owner, document 03.11.2026; Owner's description — «Emails & Templates page», line 899; Owner's description — «Emails & Templates page», line 901; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 921; Owner's description — «Connect an email address for sending», line 1006; Owner's description — «One-click email», line 814; Owner's description — «Email sending errors», line 1439; Owner's description — «Choose which template the board sends», line 1039",
+    "owner_verified": true
+  },
+  {
+    "topic": "features",
+    "question": "What is LoadHunter, and what does it do for a dispatcher?",
+    "answer": "LoadHunter is a browser extension for dispatchers that works inside the load boards you already use. It shows rate, deadhead, map and broker context, a profit calculator, one-click email or call to the broker, auto-emailing and Telegram load alerts.",
+    "handoff": "If the customer asks about TMS / huntTMS",
+    "source": "Owner's description — «What it is», line 293; Owner's description — «The decision flow (all steps Live)», line 322; Owner's description — «The decision flow (all steps Live)», line 323; Owner's description — «The decision flow (all steps Live)», line 324; Owner's description — «The decision flow (all steps Live)», line 325; Owner's description — «What it is», line 299; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 1061",
+    "owner_verified": true
+  },
+  {
+    "topic": "features",
+    "question": "Can I call or text brokers from LoadHunter? Which phone or VoIP services work?",
+    "answer": "1. The \"Call\" button opens the number in your computer's default calling app.\n2. \"Send SMS\" fills your SMS template (set in the popup \"VoIP\" tab).\n3. From the Standard plan, texts can go through your RingCentral account — click \"Ring Central\" there and choose the sending number.\n4. Otherwise your device's messaging app opens with the text filled in.",
+    "handoff": "Only in the general cases",
+    "source": "Owner's description — «Call a broker», line 1083; Owner's description — «Send SMS to a broker», line 1074; Owner's description — «Send SMS to a broker», line 1075; Owner's description — «Send SMS to a broker», line 1079; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 1051",
+    "owner_verified": true
+  },
+  {
+    "topic": "features",
+    "question": "How do I connect and verify my email for sending (Gmail, Outlook or SMTP)?",
+    "answer": "1. Dashboard → \"Emails & Templates\" → \"Add Email\" (or \"Connect\" on a listed address).\n2. Google or Outlook: finish the sign-in and allow sending.\n3. SMTP: choose your provider (or \"Other\" with \"Server Host\" and \"Port\"), enter \"Username\" and \"Password\", then \"Add\"; Yahoo and iCloud need an app password.\n4. If the card shows \"Verify\", click it and allow sending.",
+    "handoff": "Only in the general cases",
+    "source": "Confirmed by the owner, document 03.11.2026; Owner's description — «Connect an email address for sending», line 1006; Owner's description — «Connect an email address for sending», line 1007; Owner's description — «Connect an email address for sending», line 1008; Owner's description — «Connect an email address for sending», line 1011; Owner's description — «Connect an email address for sending», line 1012; Owner's description — «Connect an email address for sending», line 1013; Owner's description — «Fix an address marked \"Verify\", \"Unverified\" or \"Connect\"», line 1019",
+    "owner_verified": true
+  },
+  {
+    "topic": "features",
+    "question": "How do I create or edit an email template?",
+    "answer": "Basic includes 1 template; on the trial, \"Create Template\" needs a paid plan, but you can edit yours.\n1. Dashboard → \"Emails & Templates\" → \"Create Template\".\n2. Enter a unique \"Name\", pick \"Selected Email\", write \"Subject\" and \"Body\".\n3. Insert variables with the buttons under the editor, then \"Save\".\n4. To edit or delete: ⋮ on the card → \"Edit\" or \"Remove\".",
+    "handoff": "Only in the general cases",
+    "source": "Confirmed by the owner, document 03.11.2026; Owner's description — «Create or edit an email template», line 1025; Owner's description — «Create or edit an email template», line 1026; Owner's description — «Create or edit an email template», line 1027; Owner's description — «Create or edit an email template», line 1028; Owner's description — «Create or edit an email template», line 1030; Owner's description — «Create or edit an email template», line 1032; Owner's description — «Create or edit an email template», line 1033; Owner's description — «Create or edit an email template», line 1034; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 922",
+    "owner_verified": true
+  },
+  {
+    "topic": "features",
+    "question": "How do I set up Telegram load alerts? Can they go to a group?",
+    "answer": "Alerts need Standard or above and go to one Telegram account; groups aren't supported.\n1. Turn on \"Telegram messaging\" in the popup \"Settings\" tab.\n2. On the board, click \"Connect\" in the LoadHunter header and press \"Start\" in the bot.\n3. Click \"Connected\" to choose searches.",
+    "handoff": "Only in the general cases",
+    "source": "Confirmed by the owner, document 03.11.2026; Owner's description — «Get load alerts in Telegram (Standard and above)», line 1088; Owner's description — «Get load alerts in Telegram (Standard and above)», line 1089; Owner's description — «Get load alerts in Telegram (Standard and above)», line 1090; Owner's description — «Get load alerts in Telegram (Standard and above)», line 1091; Owner's description — «Telegram alerts do not arrive», line 1491; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 1055",
+    "owner_verified": true
+  },
+  {
+    "topic": "features",
+    "question": "How do I set up auto-emailing, and how does it work?",
+    "answer": "From Standard, it emails each new match once, on DAT One \"Search Loads\" or Truckstop while the tab is open.\n1. Turn on \"Auto Emailing\" in the popup \"Settings\" tab and select a template.\n2. In your search, click \"Auto send emails\" (SmartBoard: \"Auto\" with an envelope).\n3. Fill at least one criterion and turn on \"Enabled\" (SmartBoard: \"Activate\").",
+    "handoff": "If unexpected auto-emails go out or go to the wrong broker",
+    "source": "Confirmed by the owner, document 03.11.2026; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 734; Owner's description — «Set up auto-emailing (Standard and above)», line 1063; Owner's description — «Set up auto-emailing (Standard and above)», line 1064; Owner's description — «Set up auto-emailing (Standard and above)», line 1065; Owner's description — «Set up auto-emailing (Standard and above)», line 1066; Owner's description — «Set up auto-emailing (Standard and above)», line 1067; Owner's description — «Set up auto-emailing (Standard and above)», line 1069",
+    "owner_verified": true
+  },
+  {
+    "topic": "features",
+    "question": "How do I turn off the market condition colors or other highlighting?",
+    "answer": "1. Open the popup \"Settings\" tab, pick your board page and switch off \"Market Conditions\" (the DAT iQ market condition indicator).\n2. To clear rows highlighted by \"Advanced Filters\", click \"Advanced filters\" in the LoadHunter toolbar and use \"Reset\" to clear the values, or switch \"Advanced Filters\" off in Settings.",
+    "handoff": "Only in the general cases",
+    "source": "Owner's description — «Turn features on or off», line 996; Owner's description — «Turn features on or off», line 997; Owner's description — «Turn features on or off», line 998; Owner's description — «Feature list and the lowest plan that unlocks it in the extension», line 688; Owner's description — «Feature list and the lowest plan that unlocks it in the extension», line 674; Owner's description — «Filter and highlight loads (native board)», line 1100; Owner's description — «Filter and highlight loads (native board)», line 1101",
+    "owner_verified": true
+  },
+  {
+    "topic": "features",
+    "question": "Do you have a TMS? How do I add loads or drivers to the timeline?",
+    "answer": "LoadHunter doesn't replace a TMS; huntTMS is our operations product. On the \"Timeline\" page (Standard, Pro), use \"Add New Driver\" and \"Create Load\"; inside it, \"Import Rate Confirmation\" reads a PDF up to 3 MB (not on trial).",
+    "handoff": "If the customer asks about huntTMS (price, demo, switching to huntTMS)",
+    "source": "Confirmed by the owner, document 03.11.2026; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 1061; Owner's description — «Saved loads and the dashboard TMS pages», line 876; Owner's description — «Saved loads and the dashboard TMS pages», line 878; Owner's description — «Saved loads and the dashboard TMS pages», line 879; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 942",
+    "owner_verified": true
+  },
+  {
+    "topic": "features",
+    "question": "How do I get, customize or turn off SmartBoard?",
+    "answer": "SmartBoard is included in Pro and in the trial.\n1. Open DAT One (\"Search Loads\", \"Search Trucks\" or \"My Trucks\") or Truckstop.\n2. Click the \"SmartBoard\" switch in the LoadHunter header; click it again to go back to the board's own table.\n3. To customize, click \"Configure table\" (gear, bottom right): show/hide, reorder or resize columns, change \"Table zoom\", or \"Reset columns\".",
+    "handoff": "Only in the general cases",
+    "source": "Owner's decision, document 03.11.2026, section 6; Owner's description — «What it is and who gets it», line 732; Owner's description — «Turn SmartBoard on or off (Pro)», line 1117; Owner's description — «Turn SmartBoard on or off (Pro)», line 1118; Owner's description — «Turn SmartBoard on or off (Pro)», line 1119; Owner's description — «Configure table, zoom, sorting», line 755; Owner's description — «Configure table, zoom, sorting», line 756; Owner's description — «Configure table, zoom, sorting», line 759; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 966",
+    "owner_verified": true
+  },
+  {
+    "topic": "features",
+    "question": "How do I add a signature or image to my email template?",
+    "answer": "Signature is in Standard; the template editor doesn't take images.\n1. Open a template in \"Emails & Templates\" (⋮ → \"Edit\") and fill Name, email, Subject and Body.\n2. Click \"Create Email Signature\": add details and a logo, or turn on \"Custom\" and paste a Gmail/Outlook signature.\n3. Click \"Save Signature\".\n4. SmartBoard custom emails accept JPG/PNG up to 5 MB.",
+    "handoff": "If it still does not work after these steps (bug)",
+    "source": "Confirmed by the owner, document 03.11.2026; Owner's description — «Create or edit an email template», line 1029; Owner's description — «Emails & Templates page», line 894; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 938; Owner's description — «Expanded load in SmartBoard», line 806; Owner's description — «Error messages → what to tell the customer», line 2111",
+    "owner_verified": true
+  },
+  {
+    "topic": "features",
+    "question": "What are RPM and RPM+, and how do I turn deadhead on or off?",
+    "answer": "RPM is rate ÷ trip miles; RPM+ is rate ÷ (trip miles + deadhead to pickup).\n1. Toggle it with the \"RPM+\" setting in the popup \"Settings\" tab, separately for each board page.\n2. On native DAT One, RPM+ replaces the board's rate per mile as \"$X.XX*/mi\".\n3. In SmartBoard the \"RPM+\" column appears only while that setting is on.",
+    "handoff": "Only in the general cases",
+    "source": "Owner's description — «Rate per mile, RPM+ and the calculator», line 705; Owner's description — «Rate per mile, RPM+ and the calculator», line 706; Owner's description — «Feature list and the lowest plan that unlocks it in the extension», line 673; Owner's description — «Turn features on or off», line 1001; Owner's description — «Columns», line 745",
+    "owner_verified": true
+  },
+  {
+    "topic": "features",
+    "question": "Where is the map button? Can I get the old map back or open maps in a new tab?",
+    "answer": "The old map can't be restored.\n1. With the \"Google Maps\" setting on (Basic), \"Open in Google Maps\" opens the route in Google Maps.\n2. To choose a window on the board or a new tab, use \"Open G-map in modal\" (header avatar → \"General Options\").\n3. The LoadHunter Map (Standard) appears inside the opened load, with a full-screen button to edit stops.",
+    "handoff": "If the customer insists on the old map",
+    "source": "Owner's decision, document 03.11.2026, section 6; Confirmed by the owner, document 03.11.2026; Owner's description — «Feature list and the lowest plan that unlocks it in the extension», line 668; Owner's description — «Use the map», line 1166; Owner's description — «Use the map», line 1167; Owner's description — «The LoadHunter header on the board», line 651",
+    "owner_verified": true
+  },
+  {
+    "topic": "features",
+    "question": "How do I block or ignore brokers, and where do I see the ignored ones?",
+    "answer": "This feature is in the Standard plan.\n1. Click \"Ignore brokers\" in the LoadHunter toolbar, type the exact name and press Enter; its loads are hidden.\n2. Reopen \"Ignore brokers\" to see the list; the trash icon removes one.\n3. The list is per search unless you turn on \"Global Mode\" → \"Ignore brokers\" in your header avatar menu.",
+    "handoff": "Only in the general cases",
+    "source": "Confirmed by the owner, document 03.11.2026; Owner's description — «Ignore brokers, carriers or states; hide loads», line 1108; Owner's description — «Ignore brokers, carriers or states; hide loads», line 1111; Owner's description — «Ignore lists, hide duplicates and hide cancelled: how do they match?», line 1978; Owner's description — «The LoadHunter header on the board», line 653; loadhunt.ai — https://extension.loadhunt.ai/?demo (copy: sources/extension_home.txt), line 950",
+    "owner_verified": true
+  },
+  {
+    "topic": "features",
+    "question": "How do I use filters, or keep separate filters for each search tab?",
+    "answer": "1. Turn on \"Advanced Filters\" in the popup \"Settings\" tab.\n2. Click \"Advanced filters\" in the LoadHunter toolbar, fill \"Min RPM+\", \"Min Rate\", \"Min Trip\", \"Max Trip\", \"Min Weight\", \"Max Weight\" and pick a \"Color\"; matching loads are highlighted.\n3. Values are kept per search tab; for all searches turn on \"Global Mode\" → \"Filters\" in the header avatar menu.",
+    "handoff": "Only in the general cases",
+    "source": "Confirmed by the owner, document 03.11.2026; Owner's description — «Filter and highlight loads (native board)», line 1098; Owner's description — «Filter and highlight loads (native board)», line 1099; Owner's description — «Filter and highlight loads (native board)», line 1100; Owner's description — «Filter and highlight loads (native board)», line 1103; Owner's description — «The LoadHunter header on the board», line 650",
+    "owner_verified": true
+  },
+  {
+    "topic": "features",
+    "question": "How do I add placeholders (destination, deadhead, reference) to a template or subject?",
+    "answer": "In the template editor (dashboard → \"Emails & Templates\"), use the buttons under the editor or type `{` to insert placeholders such as Destination, Deadhead or Ref ID. They're replaced with the load's details when sent, also in the subject.",
+    "handoff": "Only in the general cases",
+    "source": "Owner's description — «Create or edit an email template», line 1028; Owner's description — «One-click email», line 815; Owner's description — «Emails & Templates page», line 897",
+    "owner_verified": true
+  },
+  {
+    "topic": "features",
+    "question": "How do I edit or delete a broker review I posted?",
+    "answer": "Reviews can't be edited or deleted from the extension, but our team can remove one for you. Please share your sign-in email and the broker's name or MC.",
+    "handoff": "Always — only the team can delete the review",
+    "source": "Confirmed by the owner, document 03.11.2026",
+    "owner_verified": true
+  },
+  {
+    "topic": "features",
+    "question": "Where are the LoadHunter settings?",
+    "answer": "Click the LoadHunter toolbar icon → \"Settings\" tab to turn features on or off per board page; your avatar in the LoadHunter header has \"General Options\" and \"Global Mode\". Emails, templates, factoring and profile are on the web dashboard (app.loadhunter.io).",
+    "handoff": "Only in the general cases",
+    "source": "Owner's description — «The extension popup (toolbar icon)», line 612; Owner's description — «The extension popup (toolbar icon)», line 626; Owner's description — «The LoadHunter header on the board», line 650; Owner's description — «The LoadHunter header on the board», line 651; Owner's description — «The LoadHunter header on the board», line 653; Owner's description — «The LoadHunter header on the board», line 654; Owner's description — «Version and parts», line 566",
+    "owner_verified": true
+  }
+]

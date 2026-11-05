@@ -1,0 +1,65 @@
+// Citește setările din variabilele de mediu, o singură dată, și le verifică.
+// Restul codului folosește doar `config`, niciodată direct process.env.
+import "dotenv/config";
+
+function str(name: string, fallback?: string): string {
+  const v = process.env[name]?.trim();
+  if (v) return v;
+  if (fallback !== undefined) return fallback;
+  throw new Error(`Lipsește variabila de mediu ${name}`);
+}
+
+function num(name: string, fallback: number, min: number, max: number): number {
+  const raw = process.env[name]?.trim();
+  const v = raw ? Number(raw) : fallback;
+  if (!Number.isFinite(v) || v < min || v > max) {
+    throw new Error(`${name} trebuie să fie un număr între ${min} și ${max}, acum e "${raw}"`);
+  }
+  return v;
+}
+
+function bool(name: string, fallback: boolean): boolean {
+  const raw = process.env[name]?.trim().toLowerCase();
+  if (!raw) return fallback;
+  if (raw === "true") return true;
+  if (raw === "false") return false;
+  throw new Error(`${name} trebuie să fie true sau false, acum e "${raw}"`);
+}
+
+const claudeFake = bool("CLAUDE_FAKE", true);
+const mode = str("BOT_MODE", "draft");
+if (mode !== "draft" && mode !== "auto") {
+  throw new Error(`BOT_MODE trebuie să fie draft sau auto, acum e "${mode}"`);
+}
+
+const cacheTtl = str("PROMPT_CACHE_TTL", "1h");
+if (cacheTtl !== "5m" && cacheTtl !== "1h") {
+  throw new Error(`PROMPT_CACHE_TTL trebuie să fie 5m sau 1h, acum e "${cacheTtl}"`);
+}
+
+export const config = {
+  claude: {
+    fake: claudeFake,
+    // Cheia e obligatorie doar când folosim Claude-ul adevărat
+    apiKey: claudeFake ? "" : str("ANTHROPIC_API_KEY"),
+    model: str("ANTHROPIC_MODEL", "claude-sonnet-5-5"),
+    // Cât ține cache-ul promptului: "1h" (decizia noastră) sau "5m"
+    cacheTtl: cacheTtl as "5m" | "1h",
+  },
+  budget: {
+    monthlyUsd: num("MONTHLY_BUDGET_USD", 100, 1, 10_000),
+    alertPercent: num("BUDGET_ALERT_PERCENT", 70, 1, 100),
+  },
+  bot: {
+    // Implicit oprit: e mai sigur să uităm să-l pornim decât să uităm să-l oprim
+    enabled: bool("BOT_ENABLED", false),
+    mode: mode as "draft" | "auto",
+    confidenceThreshold: num("CONFIDENCE_THRESHOLD", 0.7, 0, 1),
+    maxMessagesPerHourPerChat: num("MAX_MESSAGES_PER_HOUR_PER_CHAT", 10, 1, 1000),
+  },
+  support: {
+    hours: str("SUPPORT_HOURS", "Mon-Fri=09:00-18:00"),
+    timezone: str("SUPPORT_TIMEZONE", "America/Chicago"),
+  },
+  databaseUrl: process.env.DATABASE_URL?.trim() || null,
+} as const;

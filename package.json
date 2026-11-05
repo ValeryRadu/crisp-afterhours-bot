@@ -4,7 +4,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "typecheck": "tsc --noEmit -p .",
+    "test:mask": "tsx scripts/test-mask.ts",
+    "show:prompt": "tsx scripts/show-prompt.ts"
   },
   "repository": {
     "type": "git",
