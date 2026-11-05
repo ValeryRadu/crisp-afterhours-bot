@@ -27,7 +27,8 @@ export async function logEvent(entry: LogEntry): Promise<void> {
   const payload = entry.payload ? maskDeep(entry.payload) : null;
 
   if (!sql) {
-    console.log(`[${entry.type}]`, entry.sessionId ?? "-", message ?? "", payload ?? "");
+    // Un singur rând pe eveniment, ca să se citească ușor în terminal
+    console.log(`  [jurnal: ${entry.type}]`, message ?? "", payload ? JSON.stringify(payload).slice(0, 160) : "");
     return;
   }
   try {

@@ -6,7 +6,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
     "test:mask": "tsx scripts/test-mask.ts",
-    "show:prompt": "tsx scripts/show-prompt.ts"
+    "show:prompt": "tsx scripts/show-prompt.ts",
+    "try:agent": "tsx scripts/try-agent.ts"
   },
   "repository": {
     "type": "git",
