@@ -322,7 +322,7 @@
   {
     "topic": "team",
     "question": "Can several people or computers use the same account?",
-    "answer": "No — LoadHunter keeps one active session per account, so each new sign-in ends the session on the other computer. Each dispatcher needs their own email and their own seat on the team.",
+    "answer": "You can install LoadHunter on more than one computer, but only one session can be active per account: each new sign-in ends the session on the other computer. Each dispatcher needs their own email and their own seat on the team.",
     "handoff": "Only in the general cases",
     "source": "Owner's description — «\"Can my dispatchers share one login?\"», line 1614; Owner's description — «\"Can my dispatchers share one login?\"», line 1615; Owner's description — «\"Can my dispatchers share one login?\"», line 1616",
     "owner_verified": true
