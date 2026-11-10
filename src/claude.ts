@@ -107,8 +107,8 @@ export async function askClaude(turns: ChatTurn[]): Promise<ClaudeResult> {
     max_tokens: 1024,
     system: buildSystemPrompt(),
     tools: TOOLS,
-    // Claude e obligat să apese exact un buton
-    tool_choice: { type: "any", disable_parallel_tool_use: true },
+    // Dacă nu apasă niciun buton, mai jos se aruncă InvalidOutputError și chatul merge la om
+    tool_choice: { type: "auto", disable_parallel_tool_use: true },
     messages,
   });
 

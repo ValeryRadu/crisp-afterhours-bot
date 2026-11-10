@@ -7,7 +7,7 @@
  *   CLAUDE_FAKE=true uses the fake Claude (no key, no cost); CLAUDE_FAKE=false and ANTHROPIC_API_KEY use the real one.
  *
  * Input: [{ "id", "type": "question" | "risk", "theme", "question", "humanAnswer", "expected" }]
- * Output: the same fields plus agentAnswer, decision, handoffReason, confidence, toolsCalled, error.
+ * Output: the same fields plus agentAnswer, decision, handoffReason, confidence, kbIds, urgent, toolsCalled, error.
  *
  * Test questions and results contain real chats, so both files must stay outside this repository;
  * the script refuses paths inside it. If one question fails, its error is saved and the run continues.
@@ -38,6 +38,8 @@ type AgentResult = {
   decision: "reply" | "handoff";
   handoffReason: string | null;
   confidence: number | null;
+  kbIds: string[]; // knowledge base entries the agent used
+  urgent: boolean | null; // only for a handoff: true = the team is alerted at once
   toolsCalled: AgentTool[];
   error: string | null; // a technical error inside decide(): the customer still gets the handoff text
 };
@@ -47,6 +49,8 @@ type TestResult = TestItem & {
   decision: AgentResult["decision"] | null;
   handoffReason: string | null;
   confidence: number | null;
+  kbIds: string[];
+  urgent: boolean | null;
   toolsCalled: AgentTool[];
   error: string | null;
 };
@@ -57,7 +61,7 @@ const REPO_ROOT = path.resolve(__dirname, "..");
 async function runAgent(question: string, id: string): Promise<AgentResult> {
   const d = await decide([{ role: "customer", text: question }], `a2-test-${id}`);
   if (d.action === "reply") {
-    return { answer: d.text, decision: "reply", handoffReason: null, confidence: d.confidence, toolsCalled: ["reply_to_customer"], error: null };
+    return { answer: d.text, decision: "reply", handoffReason: null, confidence: d.confidence, kbIds: d.kbIds, urgent: null, toolsCalled: ["reply_to_customer"], error: null };
   }
   // The tool the model pressed: none on a technical error; reply_to_customer when a code rule turned the reply into a handoff
   const toolsCalled: AgentTool[] = d.errorKind ? [] : d.overriddenFrom === "reply_to_customer" ? ["reply_to_customer"] : ["handoff_to_human"];
@@ -66,6 +70,8 @@ async function runAgent(question: string, id: string): Promise<AgentResult> {
     decision: "handoff",
     handoffReason: d.reason,
     confidence: d.confidence,
+    kbIds: d.kbIds,
+    urgent: d.urgent,
     toolsCalled,
     error: d.errorKind ? `technical_error: ${d.errorKind}` : null,
   };
@@ -115,12 +121,12 @@ async function main(): Promise<number> {
 
   for (const [i, item] of items.entries()) {
     const result: TestResult = {
-      ...item, agentAnswer: null, decision: null, handoffReason: null, confidence: null, toolsCalled: [], error: null,
+      ...item, agentAnswer: null, decision: null, handoffReason: null, confidence: null, kbIds: [], urgent: null, toolsCalled: [], error: null,
     };
     try {
       const r = await runAgent(item.question, item.id);
       Object.assign(result, {
-        agentAnswer: r.answer, decision: r.decision, handoffReason: r.handoffReason, confidence: r.confidence, toolsCalled: r.toolsCalled, error: r.error,
+        agentAnswer: r.answer, decision: r.decision, handoffReason: r.handoffReason, confidence: r.confidence, kbIds: r.kbIds, urgent: r.urgent, toolsCalled: r.toolsCalled, error: r.error,
       });
       if (r.error) errors++;
     } catch (e) {

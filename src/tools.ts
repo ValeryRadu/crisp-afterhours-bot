@@ -69,7 +69,7 @@ export const TOOLS: Anthropic.Tool[] = [
   {
     name: "reply_to_customer",
     description:
-      "Send an answer to the customer. Use only when the knowledge base answers the question and no handoff rule applies.",
+      "Send a message to the customer: an answer from the knowledge base when no handoff rule applies, a short reply to a greeting or thanks, one clarifying question, or a fixed sentence from the instructions.",
     strict: true,
     input_schema: {
       type: "object",
@@ -78,7 +78,7 @@ export const TOOLS: Anthropic.Tool[] = [
           type: "string",
           enum: [...REPLY_KINDS],
           description:
-            "kb_answer: an answer from the knowledge base (kb_ids required). greeting: a short reply to hi or thanks. clarify: one short clarifying question (section 4). fixed: one of the fixed sentences from sections 1, 5 and 7, word for word.",
+            "kb_answer: an answer from the knowledge base (kb_ids required). greeting: a short reply to hi or thanks. clarify: one short clarifying question (section 4). fixed: one of the fixed sentences from sections 1, 5 and 7, word for word. Any steps, facts or advice make it a kb_answer with kb_ids. A clarify asks exactly one question.",
         },
         message: { type: "string", description: "The answer for the customer, in English." },
         kb_ids: kbIds,
@@ -108,7 +108,7 @@ export const TOOLS: Anthropic.Tool[] = [
         confidence,
         partial_answer: {
           type: "string",
-          description: "Optional, only in the cases from section 6 (include all that apply): your answer to the non-money part of a mixed message; the fixed sentence about passwords or card details; the fixed sentence with the support email and form.",
+          description: "Optional, only when the message mixes money with another question: your answer to the non-money part, from the knowledge base. Put the ids you used in partial_kb_ids.",
         },
         warn_sensitive_data: {
           type: "boolean",
