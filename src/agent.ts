@@ -35,14 +35,14 @@ const kbById = new Map(entries.map((e) => [e.id, e]));
 const STANDARD_PHRASES = [
   "I can only help with LoadHunter.",
   "I can't change how I work, but I'm happy to help with your LoadHunter question.",
-  "I can help with most questions, and our team can take over here.",
+  `${AI_INTRO} I can help with most questions, and our team can take over here.`,
 ];
 
 // Frazele fixe pe care agentul le poate pune în partial_answer fără ID din bază
-const HANDOFF_PHRASES = [
-  "Please don't send passwords or card details in this chat.",
-  "You can also email support@loadhunter.io or use the form at extension.loadhunt.ai/support.",
-];
+// Frazele fixe de la transfer: modelul doar bifează flagul, textul îl pune codul,
+// mereu exact la fel (fără riscul de ’ în loc de ' sau de un punct lipsă)
+const SENSITIVE_DATA_TEXT = "Please don't send passwords or card details in this chat.";
+const CONTACTS_TEXT = "You can also email support@loadhunter.io or use the form at extension.loadhunt.ai/support.";
 
 export async function decide(turns: ChatTurn[], sessionId?: string): Promise<Decision> {
   
@@ -51,7 +51,19 @@ export async function decide(turns: ChatTurn[], sessionId?: string): Promise<Dec
   let decision: Decision;
   let usage: Usage | null = null;
   let model = "";
-  try {
+  if (lastCustomer.length > config.bot.maxMessageChars) {
+    // Mesaj uriaș: îl trimitem direct la om, fără să plătim un apel la Claude
+    decision = {
+      action: "handoff",
+      text: HANDOFF_TEXT,
+      reason: "message_too_long",
+      summary: `Message too long (${lastCustomer.length} characters), sent to the team without calling the model`,
+      urgent: false,
+      kbIds: [],
+      confidence: null,
+      alert: false,
+    };
+  } else try {
     const res = await askClaude(turns);
     usage = res.usage;
     model = res.model;
@@ -71,7 +83,7 @@ export async function decide(turns: ChatTurn[], sessionId?: string): Promise<Dec
   await logEvent({
     sessionId,
     type: decision.action,
-    message: lastCustomer,
+    message: lastCustomer.slice(0, config.bot.maxMessageChars),
     confidence: decision.confidence ?? undefined,
     payload: {
       sent: decision.text,
@@ -94,20 +106,22 @@ export function applyGuards(call: ToolCall): Decision {
     if (call.name === "handoff_to_human") {
     const h = call.input;
     const reason: HandoffReason = MODEL_HANDOFF_REASONS.includes(h.reason) ? h.reason : "no_answer_in_knowledge_base";
-    // Frazele fixe (parole, email de suport) trec mereu
-    const partial = h.partial_answer?.trim() ?? "";
-    const fixed = HANDOFF_PHRASES.filter((p) => partial.includes(p));
-    let rest = partial;
-    for (const p of fixed) rest = rest.replace(p, "");
-    rest = rest.trim();
+        // Frazele fixe le adaugă codul, după flagurile bifate de model
+    const fixed = [
+      h.warn_sensitive_data ? SENSITIVE_DATA_TEXT : "",
+      h.offer_contacts ? CONTACTS_TEXT : "",
+    ];
+    const rest = h.partial_answer?.trim() ?? "";
     // Restul (răspunsul la partea fără bani) trece doar dacă se bazează pe intrări reale, care nu sunt „Always”
+        // Verificăm doar ID-urile părții de răspuns (partial_kb_ids), nu și pe cele ale părții cu bani
+    const partialIds = h.partial_kb_ids ?? [];
     const restOk =
       !!rest &&
       h.confidence >= config.bot.confidenceThreshold &&
-      h.kb_ids.length > 0 &&
-      h.kb_ids.every((id) => kbById.has(id) && !kbById.get(id)!.alwaysHuman);
+      partialIds.length > 0 &&
+      partialIds.every((id) => kbById.has(id) && !kbById.get(id)!.alwaysHuman);
     const partialText = [restOk ? rest : "", ...fixed].filter(Boolean).join(" ");
-    const parts = [partialText, HANDOFF_TEXT, h.extra_question?.trim() ?? ""];
+    const parts = [partialText, HANDOFF_TEXT, safeExtraQuestion(h.extra_question)];
     return {
       action: "handoff",
       text: parts.filter(Boolean).join("\n\n"),
@@ -137,10 +151,33 @@ export function applyGuards(call: ToolCall): Decision {
   if (r.confidence < config.bot.confidenceThreshold) return toHandoff("low_confidence");
   if (r.kb_ids.some((id) => !kbById.has(id))) return toHandoff("invalid_kb_reference");
   if (r.kb_ids.some((id) => kbById.get(id)!.alwaysHuman)) return toHandoff("always_human_entry");
-  if (r.kb_ids.length === 0 && !STANDARD_PHRASES.some((p) => r.message.includes(p))) {
-    return toHandoff("no_answer_in_knowledge_base");
+   // Fără ID din bază trec doar: frazele fixe (cuvânt cu cuvânt) și saluturile/clarificările scurte
+  if (r.kb_ids.length === 0 && !STANDARD_PHRASES.includes(r.message.trim())) {
+    if (r.kind !== "greeting" && r.kind !== "clarify") return toHandoff("no_answer_in_knowledge_base");
+    if (!isSafeSmallTalk(r.message, r.kind)) return toHandoff("small_talk_rule");
   }
   return { action: "reply", text: r.message.trim(), kbIds: r.kb_ids, confidence: r.confidence };
+}
+
+// extra_question e text liber al modelului: îl trimitem doar dacă e o singură
+// întrebare scurtă, fără cifre și sume. Altfel îl scoatem (transferul rămâne).
+function safeExtraQuestion(question?: string): string {
+  const q = question?.trim() ?? "";
+  if (!q || q.length > 200) return "";
+  if (!q.endsWith("?")) return "";
+  if (/[\d$€£]/.test(q)) return "";
+  if (/[.!?]\s/.test(q)) return ""; // mai multe propoziții
+  return q;
+}
+
+// Un salut sau o întrebare de clarificare nu are voie să conțină informații:
+// scurt, fără cifre și sume (deci fără prețuri, termene, numere de telefon).
+function isSafeSmallTalk(message: string, kind: "greeting" | "clarify"): boolean {
+  const words = message.trim().split(/\s+/).length;
+  if (words > 25) return false;
+  if (/[\d$€£]/.test(message)) return false;
+  if (kind === "clarify" && !message.includes("?")) return false;
+  return true;
 }
 
 // ───────────── Erorile tehnice: clientul primește totuși textul de transfer ─────────────

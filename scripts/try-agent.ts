@@ -2,7 +2,9 @@
 // Rulează cu: npm run try:agent   (merge și fără cheie, cu CLAUDE_FAKE=true)
 import Anthropic from "@anthropic-ai/sdk";
 import { applyGuards, classifyError, decide } from "../src/agent";
+import { costOf, toClaudeMessages } from "../src/claude";
 import { config } from "../src/config";
+import type { ReplyKind } from "../src/tools";
 
 let failed = 0;
 function check(name: string, ok: boolean, detail = "") {
@@ -31,27 +33,91 @@ async function main() {
     ],
     "test",
   );
+
+  const d5 = await conv("x".repeat(50_000));
+  check("mesaj de 50.000 de caractere → transfer fără apel la Claude", d5.action === "handoff" && d5.reason === "message_too_long");
+  const d6 = await conv("thanks");
+  check("„thanks” → răspuns, nu transfer", d6.action === "reply", d6.text);
   check("al doilea mesaj NU repetă prezentarea", !d4.text.startsWith("I'm LoadHunter"));
 
   console.log("\n── 2. Plasele de siguranță din cod ──");
-  const reply = (kb_ids: string[], confidence: number, message = "Some answer.") =>
-    applyGuards({ name: "reply_to_customer", input: { message, kb_ids, confidence } });
+  const reply = (kb_ids: string[], confidence: number, message = "Some answer.", kind: ReplyKind = "kb_answer") =>
+    applyGuards({ name: "reply_to_customer", input: { kind, message, kb_ids, confidence } });
   const g = (d: ReturnType<typeof reply>) => (d.action === "handoff" ? d.reason : "reply");
   check("încredere mică → transfer", g(reply(["KB-12"], 0.3)) === "low_confidence");
   check("ID inventat → transfer", g(reply(["KB-999"], 0.95)) === "invalid_kb_reference");
   check("intrare „Always” (KB-01, schimbarea emailului) → transfer", g(reply(["KB-01"], 0.95)) === "always_human_entry");
   check("răspuns fără nicio intrare → transfer", g(reply([], 0.95)) === "no_answer_in_knowledge_base");
   check("fraza fixă „I can only help with LoadHunter.” → trece", g(reply([], 0.95, "I can only help with LoadHunter.")) === "reply");
+  check("salut scurt fără ID → trece", g(reply([], 0.95, "Hi! How can I help you with LoadHunter?", "greeting")) === "reply");
+  check("clarificare cu „?” → trece", g(reply([], 0.95, "Could you send a screenshot of the message you see? Please don't include any passwords or card details.", "clarify")) === "reply");
+  check("clarificare fără „?” → transfer", g(reply([], 0.95, "Please send a screenshot.", "clarify")) === "small_talk_rule");
+  check("„salut” cu preț → transfer", g(reply([], 0.95, "Hi! Pro is $49 a month.", "greeting")) === "small_talk_rule");
+  check("„salut” prea lung → transfer", g(reply([], 0.95, "word ".repeat(30), "greeting")) === "small_talk_rule");
+  check("răspuns din bază fără ID → transfer", g(reply([], 0.95, "Some answer.", "kb_answer")) === "no_answer_in_knowledge_base");
+  check("fraza fixă + text în plus → transfer", g(reply([], 0.95, "I can only help with LoadHunter. Pro costs $49.")) === "no_answer_in_knowledge_base");
+  check("fraza de prezentare întreagă → trece", g(reply([], 0.95, "I'm LoadHunter AI Assistant, an AI. I can help with most questions, and our team can take over here.")) === "reply");
+  const intro = [
+    { role: "agent" as const, text: "I'm LoadHunter AI Assistant, an AI. How can I help?" },
+    { role: "customer" as const, text: "How do I sign out?" },
+  ];
+  const msgs = toClaudeMessages(intro);
+  check("istoric care începe cu prezentarea agentului → fără eroare", msgs.length === 1 && msgs[0].role === "user");
+  check("lista originală rămâne neatinsă", intro.length === 2);
+  const longChat = Array.from({ length: 20 }, (_, i) => ({
+    role: (i % 2 === 0 ? "customer" : "agent") as "customer" | "agent",
+    text: `message ${i}`,
+  }));
+  longChat.push({ role: "customer", text: "y".repeat(50_000) });
+  const cut = toClaudeMessages(longChat);
+  check("chat lung → doar ultimele mesaje ajung la Claude", cut.length <= config.bot.maxHistoryTurns && cut[0].role === "user");
+  check("mesaj lung din istoric → tăiat", String(cut.at(-1)!.content).length <= config.bot.maxMessageChars + 10);
   check("răspuns corect → trece", g(reply(["KB-12"], 0.95)) === "reply");
   const mixed = applyGuards({
     name: "handoff_to_human",
     input: {
-      reason: "money", summary: "s", urgent: false, kb_ids: ["KB-12"], confidence: 0.9,
-      partial_answer: "PART", extra_question: "QUESTION?",
+      reason: "money", summary: "s", urgent: false, kb_ids: ["KB-01", "KB-12"], confidence: 0.9,
+      partial_answer: "PART", partial_kb_ids: ["KB-12"], extra_question: "QUESTION?",
+
     },
   });
   check("mesaj mixt: parte + text fix + întrebare, în ordine", mixed.text === `PART\n\n${mixed.text.split("\n\n")[1]}\n\nQUESTION?`);
-
+  const mixedAlways = applyGuards({
+    name: "handoff_to_human",
+    input: {
+      reason: "money", summary: "s", urgent: false, kb_ids: ["KB-01"], confidence: 0.9,
+      partial_answer: "PART", partial_kb_ids: ["KB-01"],
+    },
+  });
+  check("partea de răspuns bazată pe o intrare „Always” → nu se trimite", !mixedAlways.text.includes("PART"));
+  const withExtra = (extra_question: string) =>
+    applyGuards({
+      name: "handoff_to_human",
+      input: { reason: "money", summary: "s", urgent: false, kb_ids: [], confidence: 0.9, extra_question },
+    }).text;
+  check("extra_question corectă → se trimite", withExtra("Which email do you use to sign in?").endsWith("Which email do you use to sign in?"));
+  check("extra_question cu preț → se scoate", !withExtra("Did you pay $49 for Pro?").includes("$49"));
+  check("extra_question cu două propoziții → se scoate", !withExtra("We will refund you. Which email do you use?").includes("refund you"));
+  check("extra_question fără „?” → se scoate", !withExtra("Send us your email").includes("Send us"));
+  const flags = applyGuards({
+    name: "handoff_to_human",
+    input: {
+      reason: "asks_for_human", summary: "s", urgent: false, kb_ids: [], confidence: 0.9,
+      warn_sensitive_data: true, offer_contacts: true,
+    },
+  }).text;
+  check("flaguri bifate → frazele fixe exacte, adăugate de cod", flags.includes("Please don't send passwords or card details in this chat.") && flags.includes("support@loadhunter.io"));
+  const noIds = applyGuards({
+    name: "handoff_to_human",
+    input: { reason: "money", summary: "s", urgent: false, kb_ids: [], confidence: 0.9, partial_answer: "Pro costs $49." },
+  }).text;
+  check("partial_answer fără partial_kb_ids → nu se trimite", !noIds.includes("$49"));
+    const usage = (u: Partial<Anthropic.Usage>) =>
+    ({ input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, cache_creation: null, ...u }) as Anthropic.Usage;
+  const same = (a: number, b: number) => Math.abs(a - b) < 1e-9;
+  check("cost: 1M tokeni scriși în cache fără defalcare → nu 0", costOf("claude-sonnet-5-5", usage({ cache_creation_input_tokens: 1_000_000 })) > 0);
+  check("cost: model cu dată la final → prețul lui (Haiku)", same(costOf("claude-haiku-5-5-20261007", usage({ input_tokens: 1_000_000 })), 0.1));
+  check("cost: citire din cache Sonnet → $0.10 per milion", same(costOf("claude-sonnet-5-5", usage({ cache_read_input_tokens: 1_000_000 })), 0.1));
   console.log("\n── 3. Erorile tehnice ──");
   const apiErr = (status: number, msg: string) =>
     Anthropic.APIError.generate(status, { error: { message: msg } }, msg, new Headers());

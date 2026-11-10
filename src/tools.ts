@@ -22,13 +22,20 @@ export const CODE_HANDOFF_REASONS = [
   "invalid_kb_reference", // a citat un ID care nu există în bază
   "technical_error", // Claude nu a răspuns (eroare de rețea, suprasolicitare...)
   "budget_exhausted", // s-au terminat creditele
+  "message_too_long", // mesajul clientului e prea lung: merge la om fără apel la Claude
+  "small_talk_rule", // salut sau întrebare de clarificare care nu respectă limitele (lungime, cifre, „?”)
 ] as const;
 
 export type HandoffReason =
   | (typeof MODEL_HANDOFF_REASONS)[number]
   | (typeof CODE_HANDOFF_REASONS)[number];
 
+// Ce fel de răspuns trimite agentul. Codul aplică reguli diferite pentru fiecare.
+export const REPLY_KINDS = ["kb_answer", "greeting", "clarify", "fixed"] as const;
+export type ReplyKind = (typeof REPLY_KINDS)[number];
+
 export interface ReplyInput {
+  kind: ReplyKind;
   message: string;
   kb_ids: string[];
   confidence: number;
@@ -41,6 +48,9 @@ export interface HandoffInput {
   kb_ids: string[];
   confidence: number;
   partial_answer?: string;
+  partial_kb_ids?: string[]; // doar ID-urile pe care se bazează partial_answer
+  warn_sensitive_data?: boolean; // clientul a trimis parolă/card → codul adaugă fraza fixă
+  offer_contacts?: boolean; // clientul cere un om sau un telefon → codul adaugă emailul și formularul
   extra_question?: string;
 }
 
@@ -64,11 +74,17 @@ export const TOOLS: Anthropic.Tool[] = [
     input_schema: {
       type: "object",
       properties: {
+        kind: {
+          type: "string",
+          enum: [...REPLY_KINDS],
+          description:
+            "kb_answer: an answer from the knowledge base (kb_ids required). greeting: a short reply to hi or thanks. clarify: one short clarifying question (section 4). fixed: one of the fixed sentences from sections 1, 5 and 7, word for word.",
+        },
         message: { type: "string", description: "The answer for the customer, in English." },
         kb_ids: kbIds,
         confidence,
       },
-      required: ["message", "kb_ids", "confidence"],
+      required: ["kind", "message", "kb_ids", "confidence"],
       additionalProperties: false,
     },
   },
@@ -93,6 +109,19 @@ export const TOOLS: Anthropic.Tool[] = [
         partial_answer: {
           type: "string",
           description: "Optional, only in the cases from section 6 (include all that apply): your answer to the non-money part of a mixed message; the fixed sentence about passwords or card details; the fixed sentence with the support email and form.",
+        },
+        warn_sensitive_data: {
+          type: "boolean",
+          description: "True if the customer sent a password, card number, factoring login or sign-in code. The system adds the fixed warning.",
+        },
+        offer_contacts: {
+          type: "boolean",
+          description: "True if the customer asks for a human or a phone number. The system adds the support email and form.",
+        },
+        partial_kb_ids: {
+          type: "array",
+          items: { type: "string" },
+          description: "Ids of the knowledge base entries used only for your answer in partial_answer. Do not include the money or always-human entries here.",
         },
         extra_question: {
           type: "string",

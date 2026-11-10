@@ -26,7 +26,10 @@ function bool(name: string, fallback: boolean): boolean {
   throw new Error(`${name} trebuie să fie true sau false, acum e "${raw}"`);
 }
 
-const claudeFake = bool("CLAUDE_FAKE", true);
+const claudeFake = bool("CLAUDE_FAKE", false);
+if(claudeFake && process.env.VERCEL_ENV === "production"){
+  throw new Error("CLAUDE_FAKE=true e interzis în producție");
+}
 const mode = str("BOT_MODE", "draft");
 if (mode !== "draft" && mode !== "auto") {
   throw new Error(`BOT_MODE trebuie să fie draft sau auto, acum e "${mode}"`);
@@ -56,6 +59,9 @@ export const config = {
     mode: mode as "draft" | "auto",
     confidenceThreshold: num("CONFIDENCE_THRESHOLD", 0.7, 0, 1),
     maxMessagesPerHourPerChat: num("MAX_MESSAGES_PER_HOUR_PER_CHAT", 10, 1, 1000),
+        // Limitele de cost pe apel: lungimea unui mesaj și câte mesaje din istoric trimitem lui Claude
+    maxMessageChars: num("MAX_MESSAGE_CHARS", 2000, 200, 20_000),
+    maxHistoryTurns: num("MAX_HISTORY_TURNS", 12, 2, 50),
   },
   support: {
     hours: str("SUPPORT_HOURS", "Mon-Fri=09:00-18:00"),

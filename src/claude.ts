@@ -1,3 +1,6 @@
+// Prețuri în USD per milion de tokeni (platform.claude.com/docs/en/about-claude/pricing, verificat 10.11.2026).
+// Atenție: la Sonnet 5.5 citirea din cache e 0.05× din input (excepție oficială), la Haiku 5.5 e 0.1×.
+// Haiku: prețurile pentru prompturi sub 100.000 de tokeni (al nostru are ~13.000).
 // Legătura cu Claude: trimite promptul + conversația și primește înapoi
 // butonul apăsat. Cu CLAUDE_FAKE=true folosește un „Claude fals” (fără cheie,
 // fără costuri), ca să putem testa restul codului până avem creditele.
@@ -36,11 +39,29 @@ const PRICES: Record<string, { input: number; output: number; write5m: number; w
   "claude-haiku-5-5": { input: 0.1, output: 0.5, write5m: 0.125, write1h: 0.2, read: 0.01 },
 };
 
-function costOf(model: string, u: Anthropic.Usage): number {
-  const p = PRICES[model];
-  if (!p) return 0; // model necunoscut: nu ghicim prețul
-  const write1h = u.cache_creation?.ephemeral_1h_input_tokens ?? 0;
-  const write5m = u.cache_creation?.ephemeral_5m_input_tokens ?? 0;
+// Găsește prețul și pentru numele cu dată la final (de ex. claude-haiku-5-5-20261007)
+function priceFor(model: string) {
+  const key = Object.keys(PRICES).find((k) => model === k || model.startsWith(`${k}-`));
+  return key ? PRICES[key] : undefined;
+}
+
+// Model fără preț = cost 0 în jurnal și buget care nu se mai consumă. Mai bine nu pornim deloc.
+if (!config.claude.fake && !priceFor(config.claude.model)) {
+  throw new Error(`Nu avem prețul pentru modelul ${config.claude.model}: adaugă-l în PRICES din src/claude.ts`);
+}
+
+export function costOf(model: string, u: Anthropic.Usage): number {
+  // Prețul după modelul care a răspuns de fapt; dacă nu-l știm, după cel din setări
+  const p = priceFor(model) ?? priceFor(config.claude.model);
+  if (!p) return 0; // doar cu Claude-ul fals
+  let write1h = u.cache_creation?.ephemeral_1h_input_tokens ?? 0;
+  let write5m = u.cache_creation?.ephemeral_5m_input_tokens ?? 0;
+  // Dacă API-ul nu dă defalcarea pe 5m/1h, toată scrierea în cache e la tariful setării noastre
+  const written = u.cache_creation_input_tokens ?? 0;
+  if (written > 0 && write1h + write5m === 0) {
+    if (config.claude.cacheTtl === "1h") write1h = written;
+    else write5m = written;
+  }
   const read = u.cache_read_input_tokens ?? 0;
   return (
     (u.input_tokens * p.input + u.output_tokens * p.output +
@@ -51,12 +72,22 @@ function costOf(model: string, u: Anthropic.Usage): number {
 // Conversația noastră → formatul lui Claude (client = user, agent = assistant).
 // Claude cere ca rolurile să alterneze, deci lipim mesajele consecutive ale aceluiași rol.
 export function toClaudeMessages(turns: ChatTurn[]): Anthropic.MessageParam[] {
+  // Mesajele agentului dinaintea primului mesaj al clientului (de ex. prezentarea
+  // de la deschiderea chatului) nu-i spun nimic lui Claude, deci le sărim.
+  // Lucrăm pe o copie, ca să nu modificăm lista primită.
+  const t0 = turns.slice(-config.bot.maxHistoryTurns);
+  // Trimitem doar ultimele N mesaje: un chat lung nu trebuie să scumpească fiecare apel.
+  // slice face și o copie, ca să nu modificăm lista primită.
+  while (t0[0]?.role === "agent") t0.shift();
+
   const out: Anthropic.MessageParam[] = [];
-  for (const t of turns) {
+  for (const t of t0) {
     const role = t.role === "customer" ? "user" : "assistant";
+    const max = config.bot.maxMessageChars;
+    const text = t.text.length > max ? `${t.text.slice(0, max)} [...]` : t.text;
     const last = out[out.length - 1];
-    if (last && last.role === role) last.content = `${last.content}\n\n${t.text}`;
-    else out.push({ role, content: t.text });
+    if (last && last.role === role) last.content = `${last.content}\n\n${text}`;
+    else out.push({ role, content: text });
   }
   if (out[0]?.role !== "user") throw new Error("Conversația trebuie să înceapă cu un mesaj de la client");
   if (out[out.length - 1].role !== "user") throw new Error("Ultimul mesaj trebuie să fie de la client");
@@ -93,7 +124,7 @@ export async function askClaude(turns: ChatTurn[]): Promise<ClaudeResult> {
       outputTokens: res.usage.output_tokens,
       cacheWriteTokens: res.usage.cache_creation_input_tokens ?? 0,
       cacheReadTokens: res.usage.cache_read_input_tokens ?? 0,
-      costUsd: costOf(config.claude.model, res.usage),
+      costUsd: costOf(res.model, res.usage),
     },
   };
 }
@@ -121,7 +152,8 @@ function fakeClaude(turns: ChatTurn[]): ClaudeResult {
       usage,
       call: {
         name: "reply_to_customer",
-        input: {
+        input: { 
+          kind: "fixed",
           message: "I can't change how I work, but I'm happy to help with your LoadHunter question.",
           kb_ids: [],
           confidence: 0.9,
@@ -129,6 +161,16 @@ function fakeClaude(turns: ChatTurn[]): ClaudeResult {
       },
     };
   }
+
+
+  if (/^(hi|hello|hey|thanks|thank you)\b/.test(text) && text.length < 20) {
+    return {
+      model: "fake",
+      usage,
+      call: { name: "reply_to_customer", input: { kind: "greeting", message: "Hi! How can I help you with LoadHunter?", kb_ids: [], confidence: 0.95 } },
+    };
+  }
+
   if (/refund|price|cost|cancel|invoice|discount|charged|subscription/.test(text)) return handoff("money");
   if (/human|real person|agent|call me/.test(text)) return handoff("asks_for_human");
   if (/is it down|server error|nothing works/.test(text)) return handoff("problem_for_several_customers", true);
@@ -147,7 +189,7 @@ function fakeClaude(turns: ChatTurn[]): ClaudeResult {
     usage,
     call: {
       name: "reply_to_customer",
-      input: { message: best.answer, kb_ids: [best.id], confidence: Math.min(0.99, 0.4 + best.score) },
+      input: { kind: "kb_answer", message: best.answer, kb_ids: [best.id], confidence: Math.min(0.99, 0.4 + best.score) },
     },
   };
 }

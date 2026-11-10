@@ -14,6 +14,7 @@ export interface KbEntry {
 }
 
 interface RawEntry {
+  id: string;
   topic: string;
   question: string;
   answer: string;
@@ -23,12 +24,24 @@ interface RawEntry {
 }
 
 const raw = kb as RawEntry[];
+// Verificăm baza la pornire: dacă ceva e greșit, aplicația nu pornește deloc.
+// Mai bine o eroare clară acum decât un agent care citează intrarea greșită.
+const seen = new Set<string>();
+raw.forEach((e, i) => {
+  const where = `knowledge_base_en.json, intrarea nr. ${i + 1}`;
+  if (!/^KB-\d{2,}$/.test(e.id ?? "")) throw new Error(`${where}: id lipsă sau greșit ("${e.id}"), trebuie ca "KB-85"`);
+  if (seen.has(e.id)) throw new Error(`${where}: id-ul ${e.id} se repetă`);
+  seen.add(e.id);
+  for (const field of ["topic", "question", "answer", "handoff"] as const) {
+    if (!e[field]?.trim()) throw new Error(`${where} (${e.id}): câmpul "${field}" e gol`);
+  }
+});
 
 // Intră în prompt doar ce a verificat proprietarul
 export const entries: KbEntry[] = raw
   .filter((e) => e.owner_verified)
-  .map((e, i) => ({
-    id: `KB-${String(i + 1).padStart(2, "0")}`,
+  .map((e) => ({
+    id: e.id, // fix, din JSON: nu se schimbă când adăugăm sau ștergem alte intrări
     topic: e.topic,
     question: e.question,
     answer: e.answer,
