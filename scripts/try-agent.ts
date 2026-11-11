@@ -4,6 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { applyGuards, classifyError, decide } from "../src/agent";
 import { costOf, toClaudeMessages } from "../src/claude";
 import { config } from "../src/config";
+import { entries } from "../src/knowledge";
 import type { ReplyKind } from "../src/tools";
 
 let failed = 0;
@@ -48,6 +49,10 @@ async function main() {
   check("ID inventat → transfer", g(reply(["KB-999"], 0.95)) === "invalid_kb_reference");
   check("intrare „Always” (KB-01, schimbarea emailului) → transfer", g(reply(["KB-01"], 0.95)) === "always_human_entry");
   check("răspuns fără nicio intrare → transfer", g(reply([], 0.95)) === "no_answer_in_knowledge_base");
+    // Punctul 14: always_human vine explicit din JSON
+  check("always_human din JSON: KB-01 e „mereu la om”", entries.find((e) => e.id === "KB-01")?.alwaysHuman === true);
+  check("always_human din JSON: KB-12 nu e „mereu la om”", entries.find((e) => e.id === "KB-12")?.alwaysHuman === false);
+  check("intrare obișnuită (KB-12) → răspunsul trece", g(reply(["KB-12"], 0.95)) === "reply");
   check("fraza fixă „I can only help with LoadHunter.” → trece", g(reply([], 0.95, "I can only help with LoadHunter.")) === "reply");
   check("salut scurt fără ID → trece", g(reply([], 0.95, "Hi! How can I help you with LoadHunter?", "greeting")) === "reply");
   check("clarificare cu „?” → trece", g(reply([], 0.95, "Could you send a screenshot of the message you see? Please don't include any passwords or card details.", "clarify")) === "reply");
