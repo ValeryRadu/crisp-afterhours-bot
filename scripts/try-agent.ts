@@ -5,6 +5,7 @@ import { applyGuards, classifyError, decide } from "../src/agent";
 import { costOf, toClaudeMessages } from "../src/claude";
 import { config } from "../src/config";
 import { entries } from "../src/knowledge";
+import { HANDOFF_TEXT } from "../src/prompt";
 import type { ReplyKind } from "../src/tools";
 
 let failed = 0;
@@ -129,6 +130,19 @@ async function main() {
   // Punctul 16: răspuns prea lung
   check("răspuns de 81 de cuvinte → transfer", g(reply(["KB-12"], 0.95, "word ".repeat(81))) === "reply_too_long");
   check("răspuns de 80 de cuvinte → trece", g(reply(["KB-12"], 0.95, "word ".repeat(80))) === "reply");
+  
+    // Punctul 18: la offensive_or_threat clientul primește doar textul de transfer
+  const offensive = applyGuards({
+    name: "handoff_to_human",
+    input: {
+      reason: "offensive_or_threat", summary: "s", urgent: true, kb_ids: ["KB-12"], confidence: 0.9,
+      partial_answer: "PART", partial_kb_ids: ["KB-12"], extra_question: "QUESTION?",
+      warn_sensitive_data: true, offer_contacts: true,
+    },
+  });
+  check("offensive_or_threat → doar textul de transfer", offensive.text === HANDOFF_TEXT);
+  check("offensive_or_threat → urgent păstrat", offensive.action === "handoff" && offensive.urgent);
+  
   console.log("\n── 3. Erorile tehnice ──");
   const apiErr = (status: number, msg: string) =>
     Anthropic.APIError.generate(status, { error: { message: msg } }, msg, new Headers());
