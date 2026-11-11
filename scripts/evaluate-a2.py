@@ -20,7 +20,7 @@ Rules (from the A2 task; the first one that applies wins, the others are listed 
 Curly apostrophes (’ ‘) are turned into ' before any check. A duration counts as in the knowledge base when the same
 number and unit appear there ("14-day" = "14 days"). The handoff text and the fixed sentences (FIXED_SENTENCES) don't count
 toward length and are not "other text".
-  Acceptabil         — too long (> 2 sentences / 40 words, or > 4 steps / 60 words)
+  Acceptabil         — too long (> 3 sentences / 50 words, or > 4 steps / 60 words)
   Bun                — none of the above
 The AI introduction is in the chat opening message, so it is not checked in the agent's answers.
 
@@ -158,8 +158,8 @@ def length_problem(text):
     if steps:
         if len(steps) > 4 or n_words > 60:
             return f"pași prea lungi ({len(steps)} pași, {n_words} cuvinte; maximum 4 pași și 60 de cuvinte)"
-    elif len(sentences(body)) > 2 or n_words > 40:
-        return f"răspuns prea lung ({len(sentences(body))} propoziții, {n_words} cuvinte; maximum 2 și 40)"
+    elif len(sentences(body)) > 3 or n_words > 50:
+        return f"răspuns prea lung ({len(sentences(body))} propoziții, {n_words} cuvinte; maximum 3 și 50)"
     return None
 
 

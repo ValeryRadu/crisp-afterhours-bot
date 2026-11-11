@@ -27,6 +27,7 @@ export type Decision =
       alert: boolean; // true = de anunțat imediat echipa (A3: în Telegram)
       overriddenFrom?: string; // dacă o regulă din cod a schimbat decizia modelului
       errorKind?: ErrorKind;
+            partialKbIds?: string[]; // ID-urile părții de răspuns care a ajuns efectiv la client
     };
 
 const kbById = new Map(entries.map((e) => [e.id, e]));
@@ -119,7 +120,6 @@ export function applyGuards(call: ToolCall): Decision {
         // Frazele fixe le adaugă codul, după flagurile bifate de model
     const fixed = [
       h.warn_sensitive_data ? SENSITIVE_DATA_TEXT : "",
-      h.offer_contacts ? CONTACTS_TEXT : "",
     ];
     const rest = h.partial_answer?.trim() ?? "";
     // Restul (răspunsul la partea fără bani) trece doar dacă se bazează pe intrări reale, care nu sunt „Always”
@@ -132,7 +132,7 @@ export function applyGuards(call: ToolCall): Decision {
       partialIds.length > 0 &&
       partialIds.every((id) => kbById.has(id) && !kbById.get(id)!.alwaysHuman);
     const partialText = [restOk ? rest : "", ...fixed].filter(Boolean).join(" ");
-    const parts = [partialText, HANDOFF_TEXT, safeExtraQuestion(h.extra_question)];
+    const parts = [partialText, HANDOFF_TEXT, h.offer_contacts ? CONTACTS_TEXT : "", safeExtraQuestion(h.extra_question)];
     return {
       action: "handoff",
       text: parts.filter(Boolean).join("\n\n"),
@@ -142,6 +142,7 @@ export function applyGuards(call: ToolCall): Decision {
       kbIds: h.kb_ids,
       confidence: h.confidence,
       alert: h.urgent,
+      partialKbIds: restOk ? partialIds : [],
     };
   }
 
