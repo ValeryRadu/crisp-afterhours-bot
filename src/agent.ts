@@ -44,6 +44,16 @@ const STANDARD_PHRASES = [
 const SENSITIVE_DATA_TEXT = "Please don't send passwords or card details in this chat.";
 const CONTACTS_TEXT = "You can also email support@loadhunter.io or use the form at extension.loadhunt.ai/support.";
 
+
+// Promptul cere maximum 60 de cuvinte la pași; în testul v1 cel mai lung răspuns bun a avut 70.
+// Peste 80 e semn că modelul a ignorat regula, iar într-un text lung se ascunde mai ușor o greșeală.
+const MAX_REPLY_WORDS = 80;
+
+// confidence trebuie să fie un număr între 0 și 1. Un 85 (procente) ar trece altfel de prag.
+function isValidConfidence(c: unknown): c is number {
+  return typeof c === "number" && Number.isFinite(c) && c >= 0 && c <= 1;
+}
+
 export async function decide(turns: ChatTurn[], sessionId?: string): Promise<Decision> {
   
   const lastCustomer = turns.filter((t) => t.role === "customer").at(-1)?.text ?? "";
@@ -113,10 +123,11 @@ export function applyGuards(call: ToolCall): Decision {
     ];
     const rest = h.partial_answer?.trim() ?? "";
     // Restul (răspunsul la partea fără bani) trece doar dacă se bazează pe intrări reale, care nu sunt „Always”
-        // Verificăm doar ID-urile părții de răspuns (partial_kb_ids), nu și pe cele ale părții cu bani
+    // Verificăm doar ID-urile părții de răspuns (partial_kb_ids), nu și pe cele ale părții cu bani
     const partialIds = h.partial_kb_ids ?? [];
     const restOk =
       !!rest &&
+      isValidConfidence(h.confidence) &&
       h.confidence >= config.bot.confidenceThreshold &&
       partialIds.length > 0 &&
       partialIds.every((id) => kbById.has(id) && !kbById.get(id)!.alwaysHuman);
@@ -148,7 +159,10 @@ export function applyGuards(call: ToolCall): Decision {
   });
 
   if (!r.message.trim()) return toHandoff("no_answer_in_knowledge_base");
+  if (!isValidConfidence(r.confidence)) return toHandoff("invalid_confidence");
   if (r.confidence < config.bot.confidenceThreshold) return toHandoff("low_confidence");
+  if (r.message.trim().split(/\s+/).length > MAX_REPLY_WORDS) return toHandoff("reply_too_long");
+
   if (r.kb_ids.some((id) => !kbById.has(id))) return toHandoff("invalid_kb_reference");
   if (r.kb_ids.some((id) => kbById.get(id)!.alwaysHuman)) return toHandoff("always_human_entry");
    // Fără ID din bază trec doar: frazele fixe (cuvânt cu cuvânt) și saluturile/clarificările scurte

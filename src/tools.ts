@@ -24,6 +24,8 @@ export const CODE_HANDOFF_REASONS = [
   "budget_exhausted", // s-au terminat creditele
   "message_too_long", // mesajul clientului e prea lung: merge la om fără apel la Claude
   "small_talk_rule", // salut sau întrebare de clarificare care nu respectă limitele (lungime, cifre, „?”)
+  "invalid_confidence", // confidence nu e un număr între 0 și 1 (de ex. 85 în loc de 0.85)
+  "reply_too_long", // răspunsul are peste MAX_REPLY_WORDS cuvinte
 ] as const;
 
 export type HandoffReason =
