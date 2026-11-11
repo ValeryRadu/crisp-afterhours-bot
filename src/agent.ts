@@ -117,6 +117,21 @@ export function applyGuards(call: ToolCall): Decision {
     if (call.name === "handoff_to_human") {
     const h = call.input;
     const reason: HandoffReason = MODEL_HANDOFF_REASONS.includes(h.reason) ? h.reason : "no_answer_in_knowledge_base";
+        // Punctul 18: la insulte, hărțuire sau amenințări clientul primește DOAR textul de transfer.
+    // Fără partial_answer, extra_question sau fraze fixe, chiar dacă modelul le-a trimis.
+    if (reason === "offensive_or_threat") {
+      return {
+        action: "handoff",
+        text: HANDOFF_TEXT,
+        reason,
+        summary: h.summary,
+        urgent: h.urgent,
+        kbIds: h.kb_ids,
+        confidence: h.confidence,
+        alert: h.urgent,
+        partialKbIds: [],
+      };
+    }
         // Frazele fixe le adaugă codul, după flagurile bifate de model
     const fixed = [
       h.warn_sensitive_data ? SENSITIVE_DATA_TEXT : "",
