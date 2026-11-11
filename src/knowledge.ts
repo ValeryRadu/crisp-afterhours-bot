@@ -19,6 +19,7 @@ interface RawEntry {
   question: string;
   answer: string;
   handoff: string;
+  always_human: boolean; // true = subiectul merge mereu la om (bani, securitate etc.)
   source: string;
   owner_verified: boolean;
 }
@@ -35,6 +36,15 @@ raw.forEach((e, i) => {
   for (const field of ["topic", "question", "answer", "handoff"] as const) {
     if (!e[field]?.trim()) throw new Error(`${where} (${e.id}): câmpul "${field}" e gol`);
   }
+  // always_human trebuie scris explicit la fiecare intrare (true sau false), nu ghicit din text
+  if (typeof e.always_human !== "boolean") {
+    throw new Error(`${where} (${e.id}): câmpul "always_human" lipsește, trebuie true sau false`);
+  }
+  // Textul spune „Always”, dar flagul e false: modelul ar preda chatul, iar codul ar lăsa răspunsul să treacă.
+  // Una dintre ele e greșită, deci oprim pornirea până o corectăm.
+  if (e.handoff.trim().startsWith("Always") && !e.always_human) {
+    throw new Error(`${where} (${e.id}): "handoff" începe cu „Always”, dar "always_human" e false`);
+  }
 });
 
 // Intră în prompt doar ce a verificat proprietarul
@@ -46,7 +56,7 @@ export const entries: KbEntry[] = raw
     question: e.question,
     answer: e.answer,
     handoff: e.handoff,
-    alwaysHuman: e.handoff.trim().startsWith("Always"),
+    alwaysHuman: e.always_human, // din JSON, explicit (punctul 14 din code review)
   }));
 
 export function knowledgeAsText(): string {
