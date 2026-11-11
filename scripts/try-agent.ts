@@ -123,6 +123,12 @@ async function main() {
   check("cost: 1M tokeni scriși în cache fără defalcare → nu 0", costOf("claude-sonnet-5-5", usage({ cache_creation_input_tokens: 1_000_000 })) > 0);
   check("cost: model cu dată la final → prețul lui (Haiku)", same(costOf("claude-haiku-5-5-20261007", usage({ input_tokens: 1_000_000 })), 0.1));
   check("cost: citire din cache Sonnet → $0.10 per milion", same(costOf("claude-sonnet-5-5", usage({ cache_read_input_tokens: 1_000_000 })), 0.1));
+  // Punctul 17: confidence în afara intervalului 0–1
+  check("confidence 85 (procente) → transfer", g(reply(["KB-12"], 85)) === "invalid_confidence");
+  check("confidence negativă → transfer", g(reply(["KB-12"], -0.5)) === "invalid_confidence");
+  // Punctul 16: răspuns prea lung
+  check("răspuns de 81 de cuvinte → transfer", g(reply(["KB-12"], 0.95, "word ".repeat(81))) === "reply_too_long");
+  check("răspuns de 80 de cuvinte → trece", g(reply(["KB-12"], 0.95, "word ".repeat(80))) === "reply");
   console.log("\n── 3. Erorile tehnice ──");
   const apiErr = (status: number, msg: string) =>
     Anthropic.APIError.generate(status, { error: { message: msg } }, msg, new Headers());
