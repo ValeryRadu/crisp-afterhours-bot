@@ -274,7 +274,7 @@
     "topic": "payment and free trial",
     "question": "What is included or limited during the free trial?",
     "answer": "Everything in Pro, with limited emails, map requests and factoring checks (see \"Trial limits left\"). Adding mailboxes or new templates, inviting team members and importing rate confirmations need a paid plan.",
-    "handoff": "If the customer asks how many emails / maps / checks the trial includes or has left (we do not give numbers)",
+    "handoff": "If the customer still asks for an exact number after being pointed to \"Trial limits left\", or wants more emails, maps or checks (money topic)",
     "source": "Confirmed by the owner, document 03.11.2026",
     "owner_verified": true
   },
