@@ -96,6 +96,7 @@ export async function decide(turns: ChatTurn[], sessionId?: string): Promise<Dec
     type: decision.action,
     message: lastCustomer.slice(0, config.bot.maxMessageChars),
     confidence: decision.confidence ?? undefined,
+    costUsd: usage?.costUsd, // pentru limita de buget (coloana cost_usd)
     payload: {
       sent: decision.text,
       kbIds: decision.kbIds,

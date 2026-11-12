@@ -5,6 +5,7 @@ import { isSupportWorking, parseHours, usHolidays } from "../src/schedule";
 import { checkCanReply } from "../src/crisp/gate";
 import { markHumanReplied, rememberCustomerMessageForTests } from "../src/crisp/chats";
 import { offHoursStart } from "../src/schedule";
+import { logEvent } from "../src/log";
 
 let failed = 0;
 function check(name: string, ok: boolean) {
@@ -75,6 +76,16 @@ async function gateChecks() {
   const r6 = await checkCanReply("s-spam", night, true);
   check("al 11-lea mesaj în aceeași oră → botul tace (too_many_messages)", !r6.ok && r6.reason === "too_many_messages");
   check("peste două ore, mesajele vechi nu mai contează", (await checkCanReply("s-spam", md("2026-11-13T01:00", "+02:00"), true)).ok);
+
+  // 6. Bugetul lunar (în teste: MONTHLY_BUDGET_USD=1).
+  // Costurile se scriu cu data de azi, deci verificăm azi la 01:00 UTC (03:00–04:00 în Moldova: mereu în afara programului)
+  const t = new Date();
+  t.setUTCHours(1, 0, 0, 0);
+  await logEvent({ sessionId: "s-cost", type: "reply", costUsd: 0.6 });
+  check("cheltuit $0.60 din $1 → botul poate răspunde", (await checkCanReply("s-buget", t, true)).ok);
+  await logEvent({ sessionId: "s-cost", type: "reply", costUsd: 0.5 });
+  const r7 = await checkCanReply("s-buget", t, true);
+  check("cheltuit $1.10 din $1 → botul tace (monthly_budget)", !r7.ok && r7.reason === "monthly_budget");
 }
 
 gateChecks().then(() => {

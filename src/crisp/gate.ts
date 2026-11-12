@@ -2,13 +2,14 @@
 // Dacă una spune „nu”, botul tace și notează în jurnal motivul.
 // Acum: 1. stopul de urgență, 2. programul suportului, 4. a scris un om în noaptea asta.
 import { config } from "../config";
+import { spentUsdSince } from "../log";
 import { isSupportWorking, offHoursStart } from "../schedule";
 import { countCustomerMessages, lastHumanReplyAt } from "./chats";
 
 
 export type GateResult =
   | { ok: true }
-  | { ok: false; reason: "bot_disabled" | "support_hours" | "human_replied" | "too_many_messages" };
+  | { ok: false; reason: "bot_disabled" | "support_hours" | "human_replied" | "too_many_messages" | "monthly_budget" };
 
 export async function checkCanReply(
   sessionId: string,
@@ -28,6 +29,10 @@ export async function checkCanReply(
   const hourAgo = new Date(now.getTime() - 60 * 60 * 1000);
   const count = await countCustomerMessages(sessionId, hourAgo); // include și mesajul de acum
   if (count > config.bot.maxMessagesPerHourPerChat) return { ok: false, reason: "too_many_messages" };
+
+  // 6. Bugetul lunar (MONTHLY_BUDGET_USD): luna se socotește de la data de 1, ora 00:00 UTC
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  if ((await spentUsdSince(monthStart)) >= config.budget.monthlyUsd) return { ok: false, reason: "monthly_budget" };
 
   return { ok: true };
 }

@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS events_log (
   event_type  TEXT NOT NULL,      -- ex: customer_message, reply, handoff, error
   message     TEXT,
   confidence  REAL,               -- încrederea agentului (0–1)
+  cost_usd    NUMERIC(10, 6),     -- costul apelului la Claude (doar la reply/handoff)
   payload     JSONB,              -- detalii suplimentare
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -36,6 +37,7 @@ CREATE TABLE IF NOT EXISTS drafts (
   customer_message     TEXT,
   draft_text           TEXT NOT NULL,
   confidence           REAL,
+  cost_usd    NUMERIC(10, 6),     -- costul apelului la Claude (doar la reply/handoff)
   status               TEXT NOT NULL DEFAULT 'pending'
                        CHECK (status IN ('pending', 'sent', 'rejected', 'expired')),
   telegram_message_id  BIGINT,
@@ -44,3 +46,8 @@ CREATE TABLE IF NOT EXISTS drafts (
   created_at           TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_drafts_status ON drafts (status, created_at);
+
+
+-- MODIFICĂRI pentru o bază deja creată (se rulează o singură dată în Neon → SQL Editor)
+-- 12.11.2026: costul fiecărui apel, pentru limita de buget
+ALTER TABLE events_log ADD COLUMN IF NOT EXISTS cost_usd NUMERIC(10, 6);

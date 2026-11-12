@@ -1,5 +1,6 @@
 // Încearcă agentul pe câteva conversații și pe regulile de siguranță.
 // Rulează cu: npm run try:agent   (merge și fără cheie, cu CLAUDE_FAKE=true)
+import "./test-env"; // PRIMUL import: testele nu scriu în baza reală
 import Anthropic from "@anthropic-ai/sdk";
 import { applyGuards, classifyError, decide } from "../src/agent";
 import { costOf, toClaudeMessages } from "../src/claude";
