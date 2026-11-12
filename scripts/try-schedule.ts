@@ -2,6 +2,7 @@
 // Rulează cu: npm run try:schedule
 import "./test-env"; // PRIMUL import: setările de test
 import { isSupportWorking, parseHours, usHolidays } from "../src/schedule";
+import { checkCanReply } from "../src/crisp/gate";
 
 let failed = 0;
 function check(name: string, ok: boolean) {
@@ -38,5 +39,17 @@ const throws = (f: () => unknown) => { try { f(); return false; } catch { return
 check("„Mon-Fri=22:00-14:00” → eroare", throws(() => parseHours("Mon-Fri=22:00-14:00")));
 check("„Luni=14:00-22:00” → eroare", throws(() => parseHours("Luni=14:00-22:00")));
 
-console.log(failed ? `\n❌ ${failed} verificări au picat` : "\n✅ Toate verificările au trecut");
-process.exit(failed ? 1 : 0);
+async function gateChecks() {
+  const night = md("2026-11-12T23:00", "+02:00");
+  const day = md("2026-11-12T15:00", "+02:00");
+  const r1 = await checkCanReply(night, false);
+  check("BOT_ENABLED=false → botul tace (bot_disabled)", !r1.ok && r1.reason === "bot_disabled");
+  const r2 = await checkCanReply(day, true);
+  check("ziua, suportul lucrează → botul tace (support_hours)", !r2.ok && r2.reason === "support_hours");
+  check("noaptea, botul pornit → poate răspunde", (await checkCanReply(night, true)).ok);
+}
+
+gateChecks().then(() => {
+  console.log(failed ? `\n❌ ${failed} verificări au picat` : "\n✅ Toate verificările au trecut");
+  process.exit(failed ? 1 : 0);
+});

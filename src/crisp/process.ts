@@ -3,6 +3,7 @@
 import { config } from "../config";
 import { logEvent } from "../log";
 import { isOwnMessage, markHumanReplied } from "./chats";
+import { checkCanReply } from "./gate";
 import { classifyWebhook, type CrispWebhook } from "./webhook";
 
 export async function processWebhook(body: CrispWebhook): Promise<void> {
@@ -11,8 +12,20 @@ export async function processWebhook(body: CrispWebhook): Promise<void> {
 
     if (ev.kind === "customer_text") {
       await logEvent({ sessionId: ev.sessionId, type: "customer_message", message: ev.text, payload: { fingerprint: ev.fingerprint } });
+      const gate = await checkCanReply();
+      if (!gate.ok) {
+        await logEvent({ sessionId: ev.sessionId, type: "skipped", message: gate.reason, payload: { fingerprint: ev.fingerprint } });
+        return;
+      }
+      // Următorii pași (draft cu Claude) vin aici
     } else if (ev.kind === "customer_other") {
       await logEvent({ sessionId: ev.sessionId, type: "customer_message", message: `[${ev.type}]`, payload: { fingerprint: ev.fingerprint, type: ev.type } });
+      const gate = await checkCanReply();
+      if (!gate.ok) {
+        await logEvent({ sessionId: ev.sessionId, type: "skipped", message: gate.reason, payload: { fingerprint: ev.fingerprint } });
+        return;
+      }
+      // Următorii pași (draft cu Claude) vin aici
     } else if (ev.kind === "operator_message") {
       if (await isOwnMessage(ev.sessionId, ev.fingerprint, ev.nickname)) {
         // Crisp ne trimite înapoi propriul mesaj: NU înseamnă că a intrat un om
