@@ -9,3 +9,4 @@ process.env.CRISP_WEBHOOK_SECRET = TEST_SECRET;
 process.env.SUPPORT_HOURS = "Mon-Fri=14:00-22:00";
 process.env.SUPPORT_TIMEZONE = "Europe/Chisinau";
 process.env.BOT_ENABLED = "false"; // testele pornesc mereu cu botul oprit
+process.env.MAX_MESSAGES_PER_HOUR_PER_CHAT = "10"; // limita anti-spam fixă pentru teste

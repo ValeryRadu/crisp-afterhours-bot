@@ -3,7 +3,7 @@
 import "./test-env"; // PRIMUL import: setările de test
 import { isSupportWorking, parseHours, usHolidays } from "../src/schedule";
 import { checkCanReply } from "../src/crisp/gate";
-import { markHumanReplied } from "../src/crisp/chats";
+import { markHumanReplied, rememberCustomerMessageForTests } from "../src/crisp/chats";
 import { offHoursStart } from "../src/schedule";
 
 let failed = 0;
@@ -67,6 +67,14 @@ async function gateChecks() {
   check("weekend: omul a scris sâmbătă 09:00, clientul la 10:00 → botul tace", !r5.ok && r5.reason === "human_replied");
   await markHumanReplied("s-vineri", md("2026-11-13T21:00", "+02:00"));
   check("weekend: omul a scris vineri 21:00 (program), clientul sâmbătă → botul poate răspunde", (await checkCanReply("s-vineri", sat, true)).ok);
+
+  // 5. Anti-spam (limita din teste: MAX_MESSAGES_PER_HOUR_PER_CHAT=10)
+  for (let i = 0; i < 10; i++) rememberCustomerMessageForTests("s-spam", md("2026-11-12T22:50", "+02:00"));
+  check("10 mesaje într-o oră → botul încă răspunde", (await checkCanReply("s-spam", night, true)).ok);
+  rememberCustomerMessageForTests("s-spam", md("2026-11-12T22:55", "+02:00"));
+  const r6 = await checkCanReply("s-spam", night, true);
+  check("al 11-lea mesaj în aceeași oră → botul tace (too_many_messages)", !r6.ok && r6.reason === "too_many_messages");
+  check("peste două ore, mesajele vechi nu mai contează", (await checkCanReply("s-spam", md("2026-11-13T01:00", "+02:00"), true)).ok);
 }
 
 gateChecks().then(() => {

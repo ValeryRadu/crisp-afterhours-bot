@@ -8,6 +8,7 @@ import { AGENT_NAME } from "../prompt";
 const sql = config.databaseUrl ? neon(config.databaseUrl) : null;
 const memOwn = new Set<string>(); // "session_id:fingerprint"
 const memHumanAt = new Map<string, Date>(); // session_id → ultimul mesaj al unui om
+const memCustomerAt = new Map<string, Date[]>(); // session_id → orele mesajelor clientului (doar teste)
 
 // Se cheamă ÎNAINTE să trimitem un mesaj în Crisp (pasul 5), ca să-l recunoaștem când Crisp ni-l trimite înapoi
 export async function rememberOwnMessage(sessionId: string, fingerprint: number): Promise<void> {
@@ -52,4 +53,21 @@ export async function lastHumanReplyAt(sessionId: string): Promise<Date | null> 
   if (!sql) return memHumanAt.get(sessionId) ?? null;
   const rows = await sql`SELECT human_took_over_at FROM chats WHERE session_id = ${sessionId}`;
   return rows[0]?.human_took_over_at ? new Date(rows[0].human_took_over_at as string) : null;
+}
+
+
+// Câte mesaje a trimis clientul în acest chat de la `since` încoace.
+// Pe server se numără din jurnal (events_log); în teste, din memorie.
+export async function countCustomerMessages(sessionId: string, since: Date): Promise<number> {
+  if (!sql) return (memCustomerAt.get(sessionId) ?? []).filter((t) => t >= since).length;
+  const rows = await sql`
+    SELECT count(*)::int AS n FROM events_log
+    WHERE session_id = ${sessionId} AND event_type = 'customer_message' AND created_at >= ${since.toISOString()}`;
+  return Number(rows[0]?.n ?? 0);
+}
+
+// Doar pentru teste (fără bază): pe server mesajul e deja numărat din jurnal
+export function rememberCustomerMessageForTests(sessionId: string, at: Date): void {
+  if (sql) return;
+  memCustomerAt.set(sessionId, [...(memCustomerAt.get(sessionId) ?? []), at]);
 }
