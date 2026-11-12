@@ -2,6 +2,7 @@
 // Acum (1b): doar sortăm și scriem în jurnal. Pașii următori se adaugă aici.
 import { config } from "../config";
 import { logEvent } from "../log";
+import { isOwnMessage, markHumanReplied } from "./chats";
 import { classifyWebhook, type CrispWebhook } from "./webhook";
 
 export async function processWebhook(body: CrispWebhook): Promise<void> {
@@ -13,9 +14,13 @@ export async function processWebhook(body: CrispWebhook): Promise<void> {
     } else if (ev.kind === "customer_other") {
       await logEvent({ sessionId: ev.sessionId, type: "customer_message", message: `[${ev.type}]`, payload: { fingerprint: ev.fingerprint, type: ev.type } });
     } else if (ev.kind === "operator_message") {
-      await logEvent({ sessionId: ev.sessionId, type: "operator_message", payload: { fingerprint: ev.fingerprint, nickname: ev.nickname } });
-    } else {
-      await logEvent({ sessionId: ev.sessionId, type: "ignored", message: ev.why, payload: { fingerprint: ev.fingerprint } });
+      if (await isOwnMessage(ev.sessionId, ev.fingerprint, ev.nickname)) {
+        // Crisp ne trimite înapoi propriul mesaj: NU înseamnă că a intrat un om
+        await logEvent({ sessionId: ev.sessionId, type: "ignored", message: "mesajul agentului", payload: { fingerprint: ev.fingerprint } });
+      } else {
+        await markHumanReplied(ev.sessionId);
+        await logEvent({ sessionId: ev.sessionId, type: "operator_message", payload: { fingerprint: ev.fingerprint, nickname: ev.nickname } });
+      }
     }
   } catch (err) {
     // O eroare aici nu are voie să treacă neobservată: o scriem în jurnal

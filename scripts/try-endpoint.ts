@@ -4,6 +4,8 @@
 
 import { TEST_SECRET as SECRET } from "./test-env"; // PRIMUL import: setările de test
 import { POST } from "../api/crisp-webhook";
+import { lastHumanReplyAt, rememberOwnMessage } from "../src/crisp/chats";
+import { AGENT_NAME } from "../src/prompt";
 
 let failed = 0;
 function check(name: string, ok: boolean) {
@@ -38,6 +40,21 @@ async function main() {
   check("mesajul clientului a ajuns în jurnal", logged.some((l) => l.includes("[jurnal: customer_message]") && l.includes("How do I sign out?")));
   check("parola greșită NU a ajuns în jurnal", logged.filter((l) => l.includes("[jurnal:")).length === 1);
 
+    // 1c: cine a scris ca operator — un om sau chiar agentul?
+  const operator = (session: string, fingerprint: number, nickname: string) =>
+    JSON.stringify({
+      website_id: "site-test",
+      event: "message:received",
+      data: { session_id: session, fingerprint, from: "operator", origin: "chat", type: "text", content: "Hi!", user: { nickname } },
+    });
+  await send(SECRET, operator("s-om", 10, "Ana"));
+  await send(SECRET, operator("s-agent-nume", 11, AGENT_NAME));
+  await rememberOwnMessage("s-agent-fp", 12);
+  await send(SECRET, operator("s-agent-fp", 12, "alt nume"));
+  await new Promise((r) => setTimeout(r, 100));
+  check("om din suport → chatul e marcat", (await lastHumanReplyAt("s-om")) !== null);
+  check("mesajul agentului (după nume) → NU e marcat", (await lastHumanReplyAt("s-agent-nume")) === null);
+  check("mesajul agentului (după fingerprint) → NU e marcat", (await lastHumanReplyAt("s-agent-fp")) === null);
   console.log(failed ? `\n❌ ${failed} verificări au picat` : "\n✅ Toate verificările au trecut");
   process.exit(failed ? 1 : 0);
 }
