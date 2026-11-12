@@ -1,0 +1,42 @@
+// Verifică programul suportului: ore, weekend, sărbători, ora de vară/iarnă.
+// Rulează cu: npm run try:schedule
+import "./test-env"; // PRIMUL import: setările de test
+import { isSupportWorking, parseHours, usHolidays } from "../src/schedule";
+
+let failed = 0;
+function check(name: string, ok: boolean) {
+  if (!ok) failed++;
+  console.log(ok ? "✅" : "❌", name);
+}
+// Ora Moldovei → moment exact. Iarna Moldova e UTC+2, vara UTC+3.
+const md = (iso: string, offset: "+02:00" | "+03:00") => new Date(`${iso}${offset}`);
+
+// Program obișnuit (joi, 12 noiembrie 2026, iarnă)
+check("joi 13:59 → suportul NU lucrează (botul răspunde)", !isSupportWorking(md("2026-11-12T13:59", "+02:00")));
+check("joi 14:00 → suportul lucrează (botul tace)", isSupportWorking(md("2026-11-12T14:00", "+02:00")));
+check("joi 21:59 → suportul lucrează", isSupportWorking(md("2026-11-12T21:59", "+02:00")));
+check("joi 22:00 → suportul NU lucrează (botul pornește)", !isSupportWorking(md("2026-11-12T22:00", "+02:00")));
+check("joi 03:00 noaptea → suportul NU lucrează", !isSupportWorking(md("2026-11-12T03:00", "+02:00")));
+// Weekend
+check("sâmbătă 15:00 → suportul NU lucrează", !isSupportWorking(md("2026-11-14T15:00", "+02:00")));
+check("duminică 15:00 → suportul NU lucrează", !isSupportWorking(md("2026-11-15T15:00", "+02:00")));
+// Ora de vară (iulie, UTC+3)
+check("vară, miercuri 15:00 → suportul lucrează", isSupportWorking(md("2026-07-15T15:00", "+03:00")));
+check("vară, miercuri 22:30 → suportul NU lucrează", !isSupportWorking(md("2026-07-15T22:30", "+03:00")));
+// Sărbători (în zi lucrătoare, la 15:00)
+check("Thanksgiving, joi 26.11.2026 → suportul NU lucrează", !isSupportWorking(md("2026-11-26T15:00", "+02:00")));
+check("Crăciun, vineri 25.12.2026 → suportul NU lucrează", !isSupportWorking(md("2026-12-25T15:00", "+02:00")));
+check("ziua de după Crăciun (luni 28.12) → suportul lucrează", isSupportWorking(md("2026-12-28T15:00", "+02:00")));
+check("4 iulie 2026 e sâmbătă: vineri 3 iulie NU e liberă", isSupportWorking(md("2026-07-03T15:00", "+03:00")));
+// Datele sărbătorilor mobile din 2026
+const h = usHolidays(2026);
+check("2026: MLK 19.01, Președinți 16.02, Memorial 25.05", h.has("01-19") && h.has("02-16") && h.has("05-25"));
+check("2026: Labor 07.09, Columb 12.10, Thanksgiving 26.11", h.has("09-07") && h.has("10-12") && h.has("11-26"));
+check("an cu 5 luni în mai (2027): Memorial = 31.05", usHolidays(2027).has("05-31"));
+// Setări greșite → eroare clară
+const throws = (f: () => unknown) => { try { f(); return false; } catch { return true; } };
+check("„Mon-Fri=22:00-14:00” → eroare", throws(() => parseHours("Mon-Fri=22:00-14:00")));
+check("„Luni=14:00-22:00” → eroare", throws(() => parseHours("Luni=14:00-22:00")));
+
+console.log(failed ? `\n❌ ${failed} verificări au picat` : "\n✅ Toate verificările au trecut");
+process.exit(failed ? 1 : 0);

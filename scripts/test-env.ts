@@ -5,3 +5,6 @@ process.env.DATABASE_URL = ""; // testele nu scriu în baza reală
 process.env.CLAUDE_FAKE = "true";
 process.env.CRISP_WEBSITE_ID = "site-test";
 process.env.CRISP_WEBHOOK_SECRET = TEST_SECRET;
+// Programul de lucru fix pentru teste (nu cel din .env-ul fiecăreia)
+process.env.SUPPORT_HOURS = "Mon-Fri=14:00-22:00";
+process.env.SUPPORT_TIMEZONE = "Europe/Chisinau";

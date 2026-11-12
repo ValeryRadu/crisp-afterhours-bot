@@ -72,8 +72,8 @@ export const config = {
     maxHistoryTurns: num("MAX_HISTORY_TURNS", 12, 2, 50),
   },
   support: {
-    hours: str("SUPPORT_HOURS", "Mon-Fri=09:00-18:00"),
-    timezone: str("SUPPORT_TIMEZONE", "America/Chicago"),
+    hours: str("SUPPORT_HOURS", "Mon-Fri=14:00-22:00"),
+    timezone: str("SUPPORT_TIMEZONE", "Europe/Chisinau"),
   },
   crisp: {
     // ID-ul site-ului din Crisp: acceptăm webhook-uri doar de la el

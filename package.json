@@ -9,7 +9,8 @@
     "show:prompt": "tsx scripts/show-prompt.ts",
     "try:agent": "tsx scripts/try-agent.ts",
     "try:webhook": "tsx scripts/try-webhook.ts",
-    "try:endpoint": "tsx scripts/try-endpoint.ts"
+    "try:endpoint": "tsx scripts/try-endpoint.ts",
+    "try:schedule": "tsx scripts/try-schedule"
   },
   "repository": {
     "type": "git",
