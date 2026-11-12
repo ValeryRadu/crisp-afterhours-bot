@@ -29,11 +29,19 @@ export function parseHours(text: string): Range[] {
 }
 
 // Data și ora într-un fus orar (ține cont singur de ora de vară/iarnă)
+// Data și ora într-un fus orar (ține cont singur de ora de vară/iarnă).
+// Formatul se creează o singură dată pe fus orar: e lent de creat, rapid de folosit.
+const formatters = new Map<string, Intl.DateTimeFormat>();
 export function localTime(now: Date, timeZone: string) {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone, weekday: "short", year: "numeric", month: "2-digit", day: "2-digit",
-    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-  }).formatToParts(now);
+  let f = formatters.get(timeZone);
+  if (!f) {
+    f = new Intl.DateTimeFormat("en-US", {
+      timeZone, weekday: "short", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    });
+    formatters.set(timeZone, f);
+  }
+  const parts = f.formatToParts(now);
   const get = (type: string) => parts.find((p) => p.type === type)!.value;
   return {
     year: Number(get("year")),
@@ -81,4 +89,19 @@ export function isSupportWorking(now: Date = new Date()): boolean {
   const t = localTime(now, config.support.timezone);
   if (usHolidays(t.year).has(t.monthDay)) return false;
   return RANGES.some((r) => r.days.includes(t.weekday) && t.minutes >= r.start && t.minutes < r.end);
+}
+
+
+// Când a început „noaptea asta”: momentul în care suportul a terminat ultima dată lucrul.
+// Ex.: joi 23:00 → joi 22:00; sâmbătă 10:00 → vineri 22:00. Ziua (suportul lucrează) → null.
+export function offHoursStart(now: Date = new Date()): Date | null {
+  if (isSupportWorking(now)) return null;
+  const MINUTE = 60_000;
+  let t = new Date(Math.floor(now.getTime() / MINUTE) * MINUTE); // la minut fix
+  for (let i = 0; i < 14 * 24 * 60; i++) {
+    const prev = new Date(t.getTime() - MINUTE);
+    if (isSupportWorking(prev)) return t; // minutul de dinainte era program → aici a început noaptea
+    t = prev;
+  }
+  return t; // 14 zile fără program (nu ar trebui să se întâmple)
 }

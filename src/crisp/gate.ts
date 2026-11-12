@@ -1,13 +1,27 @@
 // Verificările „are voie botul să răspundă acum?”, făcute ÎNAINTE de Claude.
 // Dacă una spune „nu”, botul tace și notează în jurnal motivul.
-// Acum: 1. stopul de urgență, 2. programul suportului. Celelalte se adaugă aici.
+// Acum: 1. stopul de urgență, 2. programul suportului, 4. a scris un om în noaptea asta.
 import { config } from "../config";
-import { isSupportWorking } from "../schedule";
+import { isSupportWorking, offHoursStart } from "../schedule";
+import { lastHumanReplyAt } from "./chats";
 
-export type GateResult = { ok: true } | { ok: false; reason: "bot_disabled" | "support_hours" };
+export type GateResult =
+  | { ok: true }
+  | { ok: false; reason: "bot_disabled" | "support_hours" | "human_replied" };
 
-export async function checkCanReply(now: Date = new Date(), enabled: boolean = config.bot.enabled): Promise<GateResult> {
+export async function checkCanReply(
+  sessionId: string,
+  now: Date = new Date(),
+  enabled: boolean = config.bot.enabled,
+): Promise<GateResult> {
   if (!enabled) return { ok: false, reason: "bot_disabled" }; // 1. BOT_ENABLED=false
   if (isSupportWorking(now)) return { ok: false, reason: "support_hours" }; // 2. lucrează oamenii
+
+  // 4. Un om a scris în acest chat după ce s-a terminat programul → el se ocupă, botul tace.
+  //    Dacă omul a scris ziua, în program, botul poate răspunde noaptea.
+  const humanAt = await lastHumanReplyAt(sessionId);
+  const nightStart = offHoursStart(now);
+  if (humanAt && nightStart && humanAt >= nightStart) return { ok: false, reason: "human_replied" };
+
   return { ok: true };
 }

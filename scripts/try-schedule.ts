@@ -3,6 +3,8 @@
 import "./test-env"; // PRIMUL import: setările de test
 import { isSupportWorking, parseHours, usHolidays } from "../src/schedule";
 import { checkCanReply } from "../src/crisp/gate";
+import { markHumanReplied } from "../src/crisp/chats";
+import { offHoursStart } from "../src/schedule";
 
 let failed = 0;
 function check(name: string, ok: boolean) {
@@ -42,11 +44,29 @@ check("„Luni=14:00-22:00” → eroare", throws(() => parseHours("Luni=14:00-2
 async function gateChecks() {
   const night = md("2026-11-12T23:00", "+02:00");
   const day = md("2026-11-12T15:00", "+02:00");
-  const r1 = await checkCanReply(night, false);
+  const r1 = await checkCanReply("s-gol", night, false);
   check("BOT_ENABLED=false → botul tace (bot_disabled)", !r1.ok && r1.reason === "bot_disabled");
-  const r2 = await checkCanReply(day, true);
+  const r2 = await checkCanReply("s-gol", day, true);
   check("ziua, suportul lucrează → botul tace (support_hours)", !r2.ok && r2.reason === "support_hours");
-  check("noaptea, botul pornit → poate răspunde", (await checkCanReply(night, true)).ok);
+  check("noaptea, botul pornit → poate răspunde", (await checkCanReply("s-gol", night, true)).ok);
+
+  // Când începe „noaptea asta”
+  check("joi 23:00 → noaptea a început joi 22:00", offHoursStart(night)?.getTime() === md("2026-11-12T22:00", "+02:00").getTime());
+  const sat = md("2026-11-14T10:00", "+02:00");
+  check("sâmbătă 10:00 → noaptea a început vineri 22:00", offHoursStart(sat)?.getTime() === md("2026-11-13T22:00", "+02:00").getTime());
+  check("ziua, în program → nu e noapte (null)", offHoursStart(day) === null);
+
+  // 4. A scris un om în noaptea asta?
+  await markHumanReplied("s-zi", md("2026-11-12T15:00", "+02:00"));
+  check("omul a scris ziua (15:00), clientul la 23:00 → botul poate răspunde", (await checkCanReply("s-zi", night, true)).ok);
+  await markHumanReplied("s-noapte", md("2026-11-12T22:30", "+02:00"));
+  const r4 = await checkCanReply("s-noapte", night, true);
+  check("omul a scris la 22:30, clientul la 23:00 → botul tace (human_replied)", !r4.ok && r4.reason === "human_replied");
+  await markHumanReplied("s-weekend", md("2026-11-14T09:00", "+02:00"));
+  const r5 = await checkCanReply("s-weekend", sat, true);
+  check("weekend: omul a scris sâmbătă 09:00, clientul la 10:00 → botul tace", !r5.ok && r5.reason === "human_replied");
+  await markHumanReplied("s-vineri", md("2026-11-13T21:00", "+02:00"));
+  check("weekend: omul a scris vineri 21:00 (program), clientul sâmbătă → botul poate răspunde", (await checkCanReply("s-vineri", sat, true)).ok);
 }
 
 gateChecks().then(() => {

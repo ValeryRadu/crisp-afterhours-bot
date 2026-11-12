@@ -12,7 +12,7 @@ export async function processWebhook(body: CrispWebhook): Promise<void> {
 
     if (ev.kind === "customer_text") {
       await logEvent({ sessionId: ev.sessionId, type: "customer_message", message: ev.text, payload: { fingerprint: ev.fingerprint } });
-      const gate = await checkCanReply();
+      const gate = await checkCanReply(ev.sessionId);
       if (!gate.ok) {
         await logEvent({ sessionId: ev.sessionId, type: "skipped", message: gate.reason, payload: { fingerprint: ev.fingerprint } });
         return;
@@ -20,7 +20,7 @@ export async function processWebhook(body: CrispWebhook): Promise<void> {
       // Următorii pași (draft cu Claude) vin aici
     } else if (ev.kind === "customer_other") {
       await logEvent({ sessionId: ev.sessionId, type: "customer_message", message: `[${ev.type}]`, payload: { fingerprint: ev.fingerprint, type: ev.type } });
-      const gate = await checkCanReply();
+      const gate = await checkCanReply(ev.sessionId);
       if (!gate.ok) {
         await logEvent({ sessionId: ev.sessionId, type: "skipped", message: gate.reason, payload: { fingerprint: ev.fingerprint } });
         return;

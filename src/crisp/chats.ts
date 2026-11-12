@@ -33,16 +33,18 @@ export async function isOwnMessage(sessionId: string, fingerprint: number, nickn
 }
 
 // Un om din suport a scris în chat: notăm și ORA (la pasul 2 contează dacă a fost în noaptea asta)
-export async function markHumanReplied(sessionId: string): Promise<void> {
+// Un om din suport a scris în chat: notăm și ORA (la verificarea 4 contează dacă a fost în noaptea asta)
+// (`at` se dă doar în teste; pe server e ora reală)
+export async function markHumanReplied(sessionId: string, at: Date = new Date()): Promise<void> {
   if (!sql) {
-    memHumanAt.set(sessionId, new Date());
+    memHumanAt.set(sessionId, at);
     return;
   }
   await sql`
     INSERT INTO chats (session_id, website_id, human_took_over, human_took_over_at)
-    VALUES (${sessionId}, ${config.crisp.websiteId}, TRUE, now())
+    VALUES (${sessionId}, ${config.crisp.websiteId}, TRUE, ${at.toISOString()})
     ON CONFLICT (session_id) DO UPDATE
-    SET human_took_over = TRUE, human_took_over_at = now(), updated_at = now()`;
+    SET human_took_over = TRUE, human_took_over_at = ${at.toISOString()}, updated_at = now()`;
 }
 
 // Când a scris ultima dată un om în acest chat (null = niciodată)
