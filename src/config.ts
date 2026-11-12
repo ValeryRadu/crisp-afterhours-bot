@@ -40,6 +40,14 @@ if (cacheTtl !== "5m" && cacheTtl !== "1h") {
   throw new Error(`PROMPT_CACHE_TTL trebuie să fie 5m sau 1h, acum e "${cacheTtl}"`);
 }
 
+// Crisp: încă nu avem cheile, deci aceste setări pot lipsi; endpoint-ul refuză tot până sunt puse
+const crispWebhookSecret = process.env.CRISP_WEBHOOK_SECRET?.trim() ?? "";
+if (crispWebhookSecret && crispWebhookSecret.length < 32) {
+  throw new Error("CRISP_WEBHOOK_SECRET trebuie să aibă cel puțin 32 de caractere");
+}
+
+
+
 export const config = {
   claude: {
     fake: claudeFake,
@@ -67,5 +75,13 @@ export const config = {
     hours: str("SUPPORT_HOURS", "Mon-Fri=09:00-18:00"),
     timezone: str("SUPPORT_TIMEZONE", "America/Chicago"),
   },
+  crisp: {
+    // ID-ul site-ului din Crisp: acceptăm webhook-uri doar de la el
+    websiteId: process.env.CRISP_WEBSITE_ID?.trim() ?? "",
+    // Parola din adresa webhook-ului (?key=...): așa știm că notificarea vine de la Crisp
+    webhookSecret: crispWebhookSecret,
+  },
+
+  
   databaseUrl: process.env.DATABASE_URL?.trim() || null,
 } as const;

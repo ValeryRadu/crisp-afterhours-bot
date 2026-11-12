@@ -6,6 +6,8 @@ import { maskDeep, maskText } from "./mask";
 
 export type EventType =
   | "customer_message" // a scris clientul
+  | "operator_message" // a scris un om din suport
+  | "ignored" // notificare de la Crisp pe care n-o folosim (cu motivul)
   | "reply" // agentul a răspuns / a făcut draft
   | "handoff" // conversația a mers la om
   | "skipped" // agentul a tăcut (ore de lucru, om online etc.)
