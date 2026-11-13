@@ -4,7 +4,8 @@
   ],
   "functions": {
     "api/**/*.ts": {
-      "includeFiles": "src/prompt/**"
+      "includeFiles": "src/prompt/**",
+      "maxDuration": 60
     }
   }
 }
