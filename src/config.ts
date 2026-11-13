@@ -70,6 +70,8 @@ export const config = {
         // Limitele de cost pe apel: lungimea unui mesaj și câte mesaje din istoric trimitem lui Claude
     maxMessageChars: num("MAX_MESSAGE_CHARS", 2000, 200, 20_000),
     maxHistoryTurns: num("MAX_HISTORY_TURNS", 12, 2, 50),
+        // Cât așteptăm după un mesaj, în caz că clientul mai scrie (mesaje pe bucăți → un singur draft)
+    waitForMoreMs: num("WAIT_FOR_MORE_MS", 10_000, 0, 60_000),
   },
   support: {
     hours: str("SUPPORT_HOURS", "Mon-Fri=14:00-22:00"),
@@ -80,6 +82,9 @@ export const config = {
     websiteId: process.env.CRISP_WEBSITE_ID?.trim() ?? "",
     // Parola din adresa webhook-ului (?key=...): așa știm că notificarea vine de la Crisp
     webhookSecret: crispWebhookSecret,
+    // Cheia API a site-ului (Settings → Workspace Settings → Advanced configuration → API Token)
+    tokenId: process.env.CRISP_TOKEN_ID?.trim() ?? "",
+    tokenKey: process.env.CRISP_TOKEN_KEY?.trim() ?? "",
   },
 
   
