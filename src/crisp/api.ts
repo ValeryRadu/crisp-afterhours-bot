@@ -4,6 +4,12 @@ import { config } from "../config";
 
 const BASE = "https://api.crisp.chat/v1";
 
+// Istoricul simulat al chaturilor (doar în modul fals)
+const fakeMessages = new Map<string, CrispMessage[]>();
+export function setFakeMessagesForTests(sessionId: string, messages: CrispMessage[]): void {
+  fakeMessages.set(sessionId, messages);
+}
+
 // Statusul simulat (doar în modul fals), ca testele să poată spune „un om e online”
 let fakeAvailability: Availability = "offline";
 export function setFakeAvailabilityForTests(status: Availability): void {
@@ -30,4 +36,25 @@ export async function getAvailability(): Promise<Availability> {
   if (config.crisp.fake) return fakeAvailability;
   const data = await crispRequest<{ status?: string }>("GET", `/website/${config.crisp.websiteId}/availability/status`);
   return data?.status === "online" || data?.status === "away" ? data.status : "offline";
+}
+
+
+// Un mesaj din istoricul unui chat, cum îl dă Crisp (doar câmpurile de care avem nevoie)
+export interface CrispMessage {
+  from: "user" | "operator";
+  type: string; // "text", "file", "note", "event"...
+  content: unknown;
+  fingerprint: number;
+  timestamp: number; // milisecunde
+  user?: { nickname?: string };
+}
+
+// Istoricul chatului (ultimele mesaje, așa cum le dă Crisp)
+export async function getMessages(sessionId: string): Promise<CrispMessage[]> {
+  if (config.crisp.fake) return fakeMessages.get(sessionId) ?? [];
+  const data = await crispRequest<CrispMessage[]>(
+    "GET",
+    `/website/${config.crisp.websiteId}/conversation/${encodeURIComponent(sessionId)}/messages`,
+  );
+  return Array.isArray(data) ? data : [];
 }

@@ -11,7 +11,8 @@
     "try:webhook": "tsx scripts/try-webhook.ts",
     "try:endpoint": "tsx scripts/try-endpoint.ts",
     "try:schedule": "tsx scripts/try-schedule",
-    "check:crisp": "tsx scripts/check-crisp.ts"
+    "check:crisp": "tsx scripts/check-crisp.ts",
+    "try:history": "tsx scripts/try-history.ts"
   },
   "repository": {
     "type": "git",
