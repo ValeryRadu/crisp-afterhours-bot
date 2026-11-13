@@ -85,6 +85,8 @@ export const config = {
     // Cheia API a site-ului (Settings → Workspace Settings → Advanced configuration → API Token)
     tokenId: process.env.CRISP_TOKEN_ID?.trim() ?? "",
     tokenKey: process.env.CRISP_TOKEN_KEY?.trim() ?? "",
+    // true = nu trimitem nimic la Crisp, răspunsurile sunt simulate (teste)
+    fake: bool("CRISP_FAKE", false),
   },
 
   

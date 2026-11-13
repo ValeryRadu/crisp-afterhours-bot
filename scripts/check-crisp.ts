@@ -1,6 +1,7 @@
 // Verifică dacă cheia Crisp din .env funcționează: o singură cerere, doar citire.
 // Rulează cu: npm run check:crisp
 import { config } from "../src/config";
+import { getAvailability } from "../src/crisp/api";
 
 async function main() {
   const { websiteId, tokenId, tokenKey } = config.crisp;
@@ -18,5 +19,6 @@ async function main() {
     process.exit(1);
   }
   console.log(`✅ Cheia merge. Site: ${body?.data?.name} (${body?.data?.domain})`);
+  console.log(`✅ Statusul suportului în Crisp: ${await getAvailability()}`);
 }
 main();

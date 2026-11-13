@@ -1,0 +1,33 @@
+// Legătura cu Crisp (REST API). Toate cererile către Crisp trec pe aici.
+// CRISP_FAKE=true (în teste): nu se trimite nimic în rețea, răspunsurile sunt simulate.
+import { config } from "../config";
+
+const BASE = "https://api.crisp.chat/v1";
+
+// Statusul simulat (doar în modul fals), ca testele să poată spune „un om e online”
+let fakeAvailability: Availability = "offline";
+export function setFakeAvailabilityForTests(status: Availability): void {
+  fakeAvailability = status;
+}
+
+async function crispRequest<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const { tokenId, tokenKey } = config.crisp;
+  const auth = Buffer.from(`${tokenId}:${tokenKey}`).toString("base64");
+  const res = await fetch(`${BASE}${path}`, {
+    method,
+    headers: { Authorization: `Basic ${auth}`, "X-Crisp-Tier": "website", "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const json = (await res.json().catch(() => null)) as { reason?: string; data?: T } | null;
+  if (!res.ok) throw new Error(`Crisp ${method} ${path} → ${res.status}: ${json?.reason ?? "fără detalii"}`);
+  return json?.data as T;
+}
+
+export type Availability = "online" | "away" | "offline";
+
+// E cineva din suport online acum? (statusul general al site-ului în Crisp)
+export async function getAvailability(): Promise<Availability> {
+  if (config.crisp.fake) return fakeAvailability;
+  const data = await crispRequest<{ status?: string }>("GET", `/website/${config.crisp.websiteId}/availability/status`);
+  return data?.status === "online" || data?.status === "away" ? data.status : "offline";
+}

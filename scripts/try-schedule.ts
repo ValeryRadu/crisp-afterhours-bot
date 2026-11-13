@@ -3,9 +3,10 @@
 import "./test-env"; // PRIMUL import: setările de test
 import { isSupportWorking, parseHours, usHolidays } from "../src/schedule";
 import { checkCanReply } from "../src/crisp/gate";
-import { markHumanReplied, rememberCustomerMessageForTests } from "../src/crisp/chats";
+import { isLastMessageAfterWait, markHumanReplied, rememberCustomerMessageForTests, setLatestCustomerForTests } from "../src/crisp/chats";
 import { offHoursStart } from "../src/schedule";
 import { logEvent } from "../src/log";
+import { setFakeAvailabilityForTests } from "../src/crisp/api";
 
 let failed = 0;
 function check(name: string, ok: boolean) {
@@ -51,6 +52,14 @@ async function gateChecks() {
   check("ziua, suportul lucrează → botul tace (support_hours)", !r2.ok && r2.reason === "support_hours");
   check("noaptea, botul pornit → poate răspunde", (await checkCanReply("s-gol", night, true)).ok);
 
+  // 3. Cineva din suport e online în Crisp
+  setFakeAvailabilityForTests("online");
+  const r3 = await checkCanReply("s-gol", night, true);
+  check("noaptea, dar un om e online în Crisp → botul tace (operator_online)", !r3.ok && r3.reason === "operator_online");
+  setFakeAvailabilityForTests("away");
+  check("noaptea, omul e „away” → botul poate răspunde", (await checkCanReply("s-gol", night, true)).ok);
+  setFakeAvailabilityForTests("offline");
+
   // Când începe „noaptea asta”
   check("joi 23:00 → noaptea a început joi 22:00", offHoursStart(night)?.getTime() === md("2026-11-12T22:00", "+02:00").getTime());
   const sat = md("2026-11-14T10:00", "+02:00");
@@ -86,6 +95,13 @@ async function gateChecks() {
   await logEvent({ sessionId: "s-cost", type: "reply", costUsd: 0.5 });
   const r7 = await checkCanReply("s-buget", t, true);
   check("cheltuit $1.10 din $1 → botul tace (monthly_budget)", !r7.ok && r7.reason === "monthly_budget");
+
+  // Mesaje pe bucăți → un singur draft (în teste așteptăm 50 ms, nu 10 secunde)
+  setLatestCustomerForTests("s-bucati", 1); // "hi"
+  const first = isLastMessageAfterWait("s-bucati", 1, 50); // primul mesaj începe să aștepte
+  setLatestCustomerForTests("s-bucati", 2); // între timp clientul mai scrie
+  check("„hi”, apoi încă un mesaj → primul se oprește", (await first) === false);
+  check("ultimul mesaj → merge mai departe (un singur draft)", await isLastMessageAfterWait("s-bucati", 2, 50));
 }
 
 gateChecks().then(() => {
