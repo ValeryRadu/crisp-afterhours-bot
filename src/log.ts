@@ -11,6 +11,7 @@ export type EventType =
   | "reply" // agentul a răspuns / a făcut draft
   | "handoff" // conversația a mers la om
   | "skipped" // agentul a tăcut (ore de lucru, om online etc.)
+  | "draft" // s-a făcut un draft (notă în Crisp; în pasul 4 și în Telegram)  
   | "error" // eroare tehnică
   | "budget"; // evenimente legate de credite
 

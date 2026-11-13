@@ -8,6 +8,7 @@ import { AGENT_NAME } from "../prompt";
 const sql = config.databaseUrl ? neon(config.databaseUrl) : null;
 const memOwn = new Set<string>(); // "session_id:fingerprint"
 const memHumanAt = new Map<string, Date>(); // session_id → ultimul mesaj al unui om
+const memLatestCustomer = new Map<string, number>(); // session_id → fingerprint-ul ultimului mesaj al clientului (doar teste)
 const memCustomerAt = new Map<string, Date[]>(); // session_id → orele mesajelor clientului (doar teste)
 
 // Se cheamă ÎNAINTE să trimitem un mesaj în Crisp (pasul 5), ca să-l recunoaștem când Crisp ni-l trimite înapoi
@@ -70,4 +71,37 @@ export async function countCustomerMessages(sessionId: string, since: Date): Pro
 export function rememberCustomerMessageForTests(sessionId: string, at: Date): void {
   if (sql) return;
   memCustomerAt.set(sessionId, [...(memCustomerAt.get(sessionId) ?? []), at]);
+}
+
+
+// Fingerprint-ul ultimului mesaj al clientului din acest chat (din jurnal)
+export async function latestCustomerFingerprint(sessionId: string): Promise<number | null> {
+  if (!sql) return memLatestCustomer.get(sessionId) ?? null;
+  const rows = await sql`
+    SELECT payload->>'fingerprint' AS fp FROM events_log
+    WHERE session_id = ${sessionId} AND event_type = 'customer_message'
+    ORDER BY id DESC LIMIT 1`;
+  return rows[0]?.fp ? Number(rows[0].fp) : null;
+}
+
+// Doar pentru teste (fără bază): „ultimul mesaj al clientului” e acesta
+export function setLatestCustomerForTests(sessionId: string, fingerprint: number): void {
+  if (!sql) memLatestCustomer.set(sessionId, fingerprint);
+}
+
+// Clientul scrie des pe bucăți ("hi" / "am o problemă" / "cu DAT").
+// Așteptăm puțin; dacă între timp a mai scris, ne oprim: de el se ocupă mesajul mai nou.
+// true = acesta e ultimul mesaj, mergem mai departe cu tot istoricul.
+export async function isLastMessageAfterWait(sessionId: string, fingerprint: number, waitMs: number): Promise<boolean> {
+  await new Promise((resolve) => setTimeout(resolve, waitMs));
+  return (await latestCustomerFingerprint(sessionId)) === fingerprint;
+}
+
+
+// A venit un mesaj de la client. Pe server el e deja în jurnal (de acolo se numără);
+// fără bază (teste) îl ținem în memorie, ca anti-spam-ul și așteptarea să lucreze la fel.
+export function noteCustomerMessage(sessionId: string, fingerprint: number): void {
+  if (sql) return;
+  setLatestCustomerForTests(sessionId, fingerprint);
+  rememberCustomerMessageForTests(sessionId, new Date());
 }

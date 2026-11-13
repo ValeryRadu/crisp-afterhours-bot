@@ -1,36 +1,20 @@
 // Ce facem cu o notificare de la Crisp, după ce i-am răspuns „am primit”.
-// Acum (1b): doar sortăm și scriem în jurnal. Pașii următori se adaugă aici.
+import { attachmentHandoff, decide, type Decision } from "../agent";
 import { config } from "../config";
 import { logEvent } from "../log";
-import { isOwnMessage, markHumanReplied } from "./chats";
+import { getMessages, sendNote } from "./api";
+import { isLastMessageAfterWait, isOwnMessage, markHumanReplied, noteCustomerMessage } from "./chats";
+import { formatDraftNote, saveDraft } from "./drafts";
 import { checkCanReply } from "./gate";
-import { attachmentHandoff } from "../agent";
-import { classifyWebhook, type CrispWebhook } from "./webhook";
+import { toTurns } from "./history";
+import { classifyWebhook, type CrispWebhook, type WebhookKind } from "./webhook";
 
 export async function processWebhook(body: CrispWebhook): Promise<void> {
   try {
     const ev = classifyWebhook(body, config.crisp.websiteId);
 
-    if (ev.kind === "customer_text") {
-      await logEvent({ sessionId: ev.sessionId, type: "customer_message", message: ev.text, payload: { fingerprint: ev.fingerprint } });
-      const gate = await checkCanReply(ev.sessionId);
-      if (!gate.ok) {
-        await logEvent({ sessionId: ev.sessionId, type: "skipped", message: gate.reason, payload: { fingerprint: ev.fingerprint } });
-        return;
-      }
-      // Următorii pași (draft cu Claude) vin aici
-    } else if (ev.kind === "customer_other") {
-      await logEvent({ sessionId: ev.sessionId, type: "customer_message", message: `[${ev.type}]`, payload: { fingerprint: ev.fingerprint, type: ev.type } });
-      const gate = await checkCanReply(ev.sessionId);
-      if (!gate.ok) {
-        await logEvent({ sessionId: ev.sessionId, type: "skipped", message: gate.reason, payload: { fingerprint: ev.fingerprint } });
-        return;
-      }
-            // Botul nu vede fișierul → transfer la om, fără Claude
-      const decision = attachmentHandoff(ev.type);
-      await logEvent({ sessionId: ev.sessionId, type: "handoff", message: `[${ev.type}]`, payload: { fingerprint: ev.fingerprint, reason: decision.reason, sent: decision.text } });
-      // Pasul 3: decizia devine draft (notă în Crisp + Telegram)
-      
+    if (ev.kind === "customer_text" || ev.kind === "customer_other") {
+      await handleCustomerMessage(ev);
     } else if (ev.kind === "operator_message") {
       if (await isOwnMessage(ev.sessionId, ev.fingerprint, ev.nickname)) {
         // Crisp ne trimite înapoi propriul mesaj: NU înseamnă că a intrat un om
@@ -39,9 +23,56 @@ export async function processWebhook(body: CrispWebhook): Promise<void> {
         await markHumanReplied(ev.sessionId);
         await logEvent({ sessionId: ev.sessionId, type: "operator_message", payload: { fingerprint: ev.fingerprint, nickname: ev.nickname } });
       }
+    } else {
+      await logEvent({ sessionId: ev.sessionId, type: "ignored", message: ev.why, payload: { fingerprint: ev.fingerprint } });
     }
   } catch (err) {
     // O eroare aici nu are voie să treacă neobservată: o scriem în jurnal
     await logEvent({ type: "error", message: `processWebhook: ${err instanceof Error ? err.message : String(err)}` });
   }
+}
+
+type CustomerEvent = Extract<WebhookKind, { kind: "customer_text" | "customer_other" }>;
+
+async function handleCustomerMessage(ev: CustomerEvent): Promise<void> {
+  const { sessionId, fingerprint } = ev;
+  const text = ev.kind === "customer_text" ? ev.text : `[${ev.type}]`;
+
+  // 1. Notăm mesajul
+  await logEvent({ sessionId, type: "customer_message", message: text, payload: { fingerprint } });
+  noteCustomerMessage(sessionId, fingerprint);
+
+  // 2. Are voie botul să răspundă acum? (pasul 2)
+  const gate = await checkCanReply(sessionId);
+  if (!gate.ok) {
+    await logEvent({ sessionId, type: "skipped", message: gate.reason, payload: { fingerprint } });
+    return;
+  }
+
+  // 3. Clientul mai scrie? Atunci se ocupă mesajul mai nou
+  if (!(await isLastMessageAfterWait(sessionId, fingerprint, config.bot.waitForMoreMs))) {
+    await logEvent({ sessionId, type: "ignored", message: "a mai scris, se ocupă mesajul mai nou", payload: { fingerprint } });
+    return;
+  }
+
+  // 4. Decizia: fișier → la om, fără Claude; text → istoricul din Crisp → Claude (decide scrie singur în jurnal)
+  let decision: Decision;
+  if (ev.kind === "customer_other") {
+    decision = attachmentHandoff(ev.type);
+    await logEvent({ sessionId, type: "handoff", message: text, payload: { fingerprint, reason: decision.reason, sent: decision.text } });
+  } else {
+    const turns = toTurns(await getMessages(sessionId));
+    if (turns.at(-1)?.role !== "customer") {
+      // Între timp a răspuns cineva (de ex. un om): nu mai e rândul botului
+      await logEvent({ sessionId, type: "ignored", message: "ultimul mesaj nu mai e al clientului", payload: { fingerprint } });
+      return;
+    }
+    decision = await decide(turns, sessionId);
+  }
+
+  // 5. Draftul: salvat în Neon + notă privată în Crisp (clientul NU o vede)
+  const draftId = await saveDraft(sessionId, text, decision);
+  await sendNote(sessionId, formatDraftNote(draftId, decision));
+  await logEvent({ sessionId, type: "draft", message: `#${draftId}`, payload: { fingerprint, draftId, action: decision.action } });
+  // Pasul 4: draftul ajunge și în Telegram, cu butoanele „Trimite” / „Nu răspunde”
 }

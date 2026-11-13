@@ -1,0 +1,54 @@
+// Testul de la cap la coadă (fără rețea): mesaj de la client → verificări → istoric → Claude → draft.
+// Rulează cu: npm run try:flow
+import "./test-env"; // PRIMUL import: setările de test
+import "./test-env-bot-on"; // botul pornit, „mereu noapte”
+import { getFakeNotesForTests, setFakeMessagesForTests, type CrispMessage } from "../src/crisp/api";
+import { getDraftsForTests } from "../src/crisp/drafts";
+import { processWebhook } from "../src/crisp/process";
+
+let failed = 0;
+function check(name: string, ok: boolean) {
+  if (!ok) failed++;
+  console.log(ok ? "✅" : "❌", name);
+}
+
+const hook = (session: string, fingerprint: number, type: string, content: unknown) => ({
+  website_id: "site-test",
+  event: "message:send",
+  data: { session_id: session, fingerprint, from: "user", origin: "chat", type, content },
+});
+const crispMsg = (fingerprint: number, type: string, content: unknown): CrispMessage => ({
+  from: "user", type, content, fingerprint, timestamp: fingerprint,
+});
+
+async function main() {
+  // 1. Întrebare simplă → draft de răspuns
+  setFakeMessagesForTests("s-text", [crispMsg(1, "text", "How do I sign out or switch to another account?")]);
+  await processWebhook(hook("s-text", 1, "text", "How do I sign out or switch to another account?"));
+  const notes1 = getFakeNotesForTests("s-text");
+  check("întrebare → o notă privată în Crisp", notes1.length === 1);
+  check("nota e un draft de răspuns", notes1[0]?.includes("AI DRAFT") && notes1[0]?.includes("Reply"));
+  check("draftul e salvat", getDraftsForTests().some((d) => d.sessionId === "s-text" && d.decision.action === "reply"));
+
+  // 2. Bani → draft de transfer
+  setFakeMessagesForTests("s-bani", [crispMsg(2, "text", "I want a refund")]);
+  await processWebhook(hook("s-bani", 2, "text", "I want a refund"));
+  check("bani → draft de transfer (reason: money)", getFakeNotesForTests("s-bani")[0]?.includes("reason: money"));
+
+  // 3. Captură → transfer fără Claude
+  setFakeMessagesForTests("s-poza", [crispMsg(3, "file", { url: "x" })]);
+  await processWebhook(hook("s-poza", 3, "file", { url: "x" }));
+  check("captură → draft de transfer (reason: attachment)", getFakeNotesForTests("s-poza")[0]?.includes("reason: attachment"));
+
+  // 4. Între timp a răspuns un om → fără draft
+  setFakeMessagesForTests("s-om", [
+    crispMsg(4, "text", "hi"),
+    { from: "operator", type: "text", content: "Hi, how can I help?", fingerprint: 5, timestamp: 5 },
+  ]);
+  await processWebhook(hook("s-om", 4, "text", "hi"));
+  check("ultimul mesaj e al omului → fără draft", getFakeNotesForTests("s-om").length === 0);
+
+  console.log(failed ? `\n❌ ${failed} verificări au picat` : "\n✅ Toate verificările au trecut");
+  process.exit(failed ? 1 : 0);
+}
+main();
