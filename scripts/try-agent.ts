@@ -2,7 +2,7 @@
 // Rulează cu: npm run try:agent   (merge și fără cheie, cu CLAUDE_FAKE=true)
 import "./test-env"; // PRIMUL import: testele nu scriu în baza reală
 import Anthropic from "@anthropic-ai/sdk";
-import { applyGuards, classifyError, decide } from "../src/agent";
+import { applyGuards, attachmentHandoff, classifyError, decide } from "../src/agent";
 import { costOf, toClaudeMessages } from "../src/claude";
 import { config } from "../src/config";
 import { entries } from "../src/knowledge";
@@ -144,6 +144,11 @@ async function main() {
   check("offensive_or_threat → doar textul de transfer", offensive.text === HANDOFF_TEXT);
   check("offensive_or_threat → urgent păstrat", offensive.action === "handoff" && offensive.urgent);
   
+  // Poză, fișier sau mesaj vocal → la om, fără Claude
+  const att = attachmentHandoff("file");
+  check("poză/fișier → transfer cu textul fix", att.text === HANDOFF_TEXT);
+  check("poză/fișier → motivul attachment", att.reason === "attachment");
+
   console.log("\n── 3. Erorile tehnice ──");
   const apiErr = (status: number, msg: string) =>
     Anthropic.APIError.generate(status, { error: { message: msg } }, msg, new Headers());

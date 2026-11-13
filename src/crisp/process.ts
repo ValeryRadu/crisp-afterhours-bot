@@ -4,6 +4,7 @@ import { config } from "../config";
 import { logEvent } from "../log";
 import { isOwnMessage, markHumanReplied } from "./chats";
 import { checkCanReply } from "./gate";
+import { attachmentHandoff } from "../agent";
 import { classifyWebhook, type CrispWebhook } from "./webhook";
 
 export async function processWebhook(body: CrispWebhook): Promise<void> {
@@ -25,7 +26,11 @@ export async function processWebhook(body: CrispWebhook): Promise<void> {
         await logEvent({ sessionId: ev.sessionId, type: "skipped", message: gate.reason, payload: { fingerprint: ev.fingerprint } });
         return;
       }
-      // Următorii pași (draft cu Claude) vin aici
+            // Botul nu vede fișierul → transfer la om, fără Claude
+      const decision = attachmentHandoff(ev.type);
+      await logEvent({ sessionId: ev.sessionId, type: "handoff", message: `[${ev.type}]`, payload: { fingerprint: ev.fingerprint, reason: decision.reason, sent: decision.text } });
+      // Pasul 3: decizia devine draft (notă în Crisp + Telegram)
+      
     } else if (ev.kind === "operator_message") {
       if (await isOwnMessage(ev.sessionId, ev.fingerprint, ev.nickname)) {
         // Crisp ne trimite înapoi propriul mesaj: NU înseamnă că a intrat un om

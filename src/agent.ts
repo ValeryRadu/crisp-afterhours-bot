@@ -55,6 +55,21 @@ function isValidConfidence(c: unknown): c is number {
   return typeof c === "number" && Number.isFinite(c) && c >= 0 && c <= 1;
 }
 
+// Clientul a trimis o poză, un fișier sau un mesaj vocal. Botul nu le poate vedea,
+// iar de obicei e chiar captura cerută de noi: o vede un om. Fără apel la Claude (gratuit).
+export function attachmentHandoff(type: string): Extract<Decision, { action: "handoff" }> {
+  return {
+    action: "handoff",
+    text: HANDOFF_TEXT,
+    reason: "attachment",
+    summary: `The customer sent an attachment (${type}); the bot cannot see it`,
+    urgent: false,
+    kbIds: [],
+    confidence: null,
+    alert: false,
+  };
+}
+
 export async function decide(turns: ChatTurn[], sessionId?: string): Promise<Decision> {
   
   const lastCustomer = turns.filter((t) => t.role === "customer").at(-1)?.text ?? "";
