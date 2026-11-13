@@ -1,6 +1,7 @@
 // Legătura cu Crisp (REST API). Toate cererile către Crisp trec pe aici.
 // CRISP_FAKE=true (în teste): nu se trimite nimic în rețea, răspunsurile sunt simulate.
 import { config } from "../config";
+import { AGENT_NAME } from "../prompt";
 
 const BASE = "https://api.crisp.chat/v1";
 
@@ -8,6 +9,12 @@ const BASE = "https://api.crisp.chat/v1";
 const fakeMessages = new Map<string, CrispMessage[]>();
 export function setFakeMessagesForTests(sessionId: string, messages: CrispMessage[]): void {
   fakeMessages.set(sessionId, messages);
+}
+
+// Notele simulate (doar în modul fals), ca testele să vadă ce s-ar fi scris în Crisp
+const fakeNotes = new Map<string, string[]>();
+export function getFakeNotesForTests(sessionId: string): string[] {
+  return fakeNotes.get(sessionId) ?? [];
 }
 
 // Statusul simulat (doar în modul fals), ca testele să poată spune „un om e online”
@@ -57,4 +64,20 @@ export async function getMessages(sessionId: string): Promise<CrispMessage[]> {
     `/website/${config.crisp.websiteId}/conversation/${encodeURIComponent(sessionId)}/messages`,
   );
   return Array.isArray(data) ? data : [];
+}
+
+
+// Notă privată în chat: o vede doar suportul în Crisp, clientul NU
+export async function sendNote(sessionId: string, text: string): Promise<void> {
+  if (config.crisp.fake) {
+    fakeNotes.set(sessionId, [...getFakeNotesForTests(sessionId), text]);
+    return;
+  }
+  await crispRequest("POST", `/website/${config.crisp.websiteId}/conversation/${encodeURIComponent(sessionId)}/message`, {
+    type: "note",
+    from: "operator",
+    origin: "chat",
+    content: text,
+    user: { nickname: AGENT_NAME },
+  });
 }

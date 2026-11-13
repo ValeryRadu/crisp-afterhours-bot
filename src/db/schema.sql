@@ -43,6 +43,8 @@ CREATE TABLE IF NOT EXISTS drafts (
   telegram_message_id  BIGINT,
   decided_by           TEXT,        -- cine a apăsat butonul
   decided_at           TIMESTAMPTZ,
+  -- 13.11.2026: decizia întreagă a botului, pentru butonul „Trimite” din Telegram
+  ALTER TABLE drafts ADD COLUMN IF NOT EXISTS decision JSONB;
   created_at           TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_drafts_status ON drafts (status, created_at);
