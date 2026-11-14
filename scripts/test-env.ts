@@ -13,3 +13,5 @@ process.env.MAX_MESSAGES_PER_HOUR_PER_CHAT = "10"; // limita anti-spam fixă pen
 process.env.MONTHLY_BUDGET_USD = "1"; // buget mic în teste, ca să-l putem depăși ușor
 process.env.CRISP_FAKE = "true"; // testele nu trimit nimic la Crisp
 process.env.TELEGRAM_FAKE = "true"; // testele nu trimit nimic în Telegram
+process.env.TELEGRAM_CHAT_ID = "-100123"; // grupul „Aprobări” din teste
+process.env.TELEGRAM_WEBHOOK_SECRET = "y".repeat(40);

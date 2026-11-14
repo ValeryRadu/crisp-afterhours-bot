@@ -93,9 +93,11 @@ export const config = {
     // Botul „Aprobări” (de la @BotFather) și grupul în care pune drafturile
     botToken: process.env.TELEGRAM_BOT_TOKEN?.trim() ?? "",
     chatId: process.env.TELEGRAM_CHAT_ID?.trim() ?? "",
+    // Parola pe care Telegram o trimite la fiecare apăsare de buton (antetul X-Telegram-Bot-Api-Secret-Token)
+    webhookSecret: process.env.TELEGRAM_WEBHOOK_SECRET?.trim() ?? "",
     // true = nu trimitem nimic în Telegram (teste)
     fake: bool("TELEGRAM_FAKE", false),
   },
-  
+
   databaseUrl: process.env.DATABASE_URL?.trim() || null,
 } as const;

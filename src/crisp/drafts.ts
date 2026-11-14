@@ -5,7 +5,17 @@ import { config } from "../config";
 import type { Decision } from "../agent";
 
 const sql = config.databaseUrl ? neon(config.databaseUrl) : null;
-const memDrafts: { id: number; sessionId: string; customerMessage: string; decision: Decision; telegramMessageId?: number }[] = [];
+export type DraftStatus = "pending" | "sent" | "rejected" | "expired";
+interface Draft {
+  id: number;
+  sessionId: string;
+  customerMessage: string;
+  decision: Decision;
+  status: DraftStatus;
+  createdAt: Date;
+  telegramMessageId?: number;
+}
+const memDrafts: Draft[] = [];
 
 export function getDraftsForTests() {
   return memDrafts;
@@ -15,7 +25,7 @@ export function getDraftsForTests() {
 export async function saveDraft(sessionId: string, customerMessage: string, decision: Decision): Promise<number> {
   if (!sql) {
     const id = memDrafts.length + 1;
-    memDrafts.push({ id, sessionId, customerMessage, decision });
+    memDrafts.push({ id, sessionId, customerMessage, decision, status: "pending", createdAt: new Date() });
     return id;
   }
   const rows = await sql`
@@ -42,4 +52,39 @@ export async function setDraftTelegramMessage(draftId: number, telegramMessageId
     return;
   }
   await sql`UPDATE drafts SET telegram_message_id = ${telegramMessageId} WHERE id = ${draftId}`;
+}
+
+// Un draft după număr (null = nu există)
+export async function getDraft(draftId: number): Promise<Draft | null> {
+  if (!sql) return memDrafts.find((d) => d.id === draftId) ?? null;
+  const rows = await sql`
+    SELECT id, session_id, customer_message, decision, status, created_at, telegram_message_id
+    FROM drafts WHERE id = ${draftId}`;
+  const r = rows[0];
+  if (!r) return null;
+  return {
+    id: Number(r.id),
+    sessionId: r.session_id as string,
+    customerMessage: (r.customer_message as string) ?? "",
+    decision: r.decision as Decision,
+    status: r.status as DraftStatus,
+    createdAt: new Date(r.created_at as string),
+    telegramMessageId: r.telegram_message_id ? Number(r.telegram_message_id) : undefined,
+  };
+}
+
+// Decizia omului. Merge DOAR dacă draftul e încă „pending” (apăsare dublă → a doua oară false).
+// UPDATE ... WHERE status = 'pending' e atomic: doi oameni nu pot câștiga amândoi.
+export async function decideDraft(draftId: number, status: Exclude<DraftStatus, "pending">, decidedBy: string): Promise<boolean> {
+  if (!sql) {
+    const d = memDrafts.find((x) => x.id === draftId);
+    if (!d || d.status !== "pending") return false;
+    d.status = status;
+    return true;
+  }
+  const rows = await sql`
+    UPDATE drafts SET status = ${status}, decided_by = ${decidedBy}, decided_at = now()
+    WHERE id = ${draftId} AND status = 'pending'
+    RETURNING id`;
+  return rows.length > 0;
 }

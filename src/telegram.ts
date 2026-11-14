@@ -4,6 +4,10 @@ import type { Decision } from "./agent";
 import { config } from "./config";
 
 const fakeSent: { text: string; buttons: string[] }[] = [];
+const fakeEdits: { messageId: number; text: string }[] = [];
+export function getFakeTelegramEditsForTests() {
+  return fakeEdits;
+}
 export function getFakeTelegramForTests() {
   return fakeSent;
 }
@@ -65,4 +69,25 @@ export async function sendDraftToTelegram(draftId: number, sessionId: string, cu
     { text: "✅ Trimite", callback_data: `send:${draftId}` },
     { text: "🚫 Nu răspunde", callback_data: `skip:${draftId}` },
   ]);
+}
+
+
+// Răspunsul scurt la apăsarea butonului (apare sus, peste chat, câteva secunde)
+export async function answerButton(callbackQueryId: string, text: string): Promise<void> {
+  if (config.telegram.fake) return;
+  await telegramRequest("answerCallbackQuery", { callback_query_id: callbackQueryId, text });
+}
+
+// Schimbă textul mesajului cu draftul și scoate butoanele (ca să nu mai fie apăsate)
+export async function editGroupMessage(messageId: number, text: string): Promise<void> {
+  if (config.telegram.fake) {
+    fakeEdits.push({ messageId, text });
+    return;
+  }
+  await telegramRequest("editMessageText", {
+    chat_id: config.telegram.chatId,
+    message_id: messageId,
+    text: text.slice(0, 4000),
+    disable_web_page_preview: true,
+  });
 }

@@ -17,6 +17,16 @@ export function getFakeNotesForTests(sessionId: string): string[] {
   return fakeNotes.get(sessionId) ?? [];
 }
 
+// Ce s-ar fi trimis clientului și ce chaturi s-ar fi marcat (doar în modul fals)
+const fakeSentToCustomer = new Map<string, string[]>();
+const fakeNeedsHuman = new Set<string>();
+export function getFakeSentToCustomerForTests(sessionId: string): string[] {
+  return fakeSentToCustomer.get(sessionId) ?? [];
+}
+export function isMarkedNeedsHumanForTests(sessionId: string): boolean {
+  return fakeNeedsHuman.has(sessionId);
+}
+
 // Statusul simulat (doar în modul fals), ca testele să poată spune „un om e online”
 let fakeAvailability: Availability = "offline";
 export function setFakeAvailabilityForTests(status: Availability): void {
@@ -80,4 +90,34 @@ export async function sendNote(sessionId: string, text: string): Promise<void> {
     content: text,
     user: { nickname: AGENT_NAME },
   });
+}
+
+
+// Mesaj ADEVĂRAT către client (îl vede). Întoarce fingerprint-ul dat de Crisp (dacă îl dă).
+// Numele agentului în `user.nickname` ne ajută să-l recunoaștem când Crisp ni-l trimite înapoi.
+export async function sendMessageToCustomer(sessionId: string, text: string): Promise<number | null> {
+  if (config.crisp.fake) {
+    fakeSentToCustomer.set(sessionId, [...getFakeSentToCustomerForTests(sessionId), text]);
+    return 1_000_000 + getFakeSentToCustomerForTests(sessionId).length;
+  }
+  const data = await crispRequest<{ fingerprint?: number }>(
+    "POST",
+    `/website/${config.crisp.websiteId}/conversation/${encodeURIComponent(sessionId)}/message`,
+    { type: "text", from: "operator", origin: "chat", content: text, user: { nickname: AGENT_NAME }, automated: true },
+  );
+  return typeof data?.fingerprint === "number" ? data.fingerprint : null;
+}
+
+// Transfer la om: chatul devine „unresolved” și primește etichetele night-bot + needs-human.
+// Etichetele existente se păstrează: întâi le citim, apoi le adăugăm pe ale noastre.
+export async function markNeedsHuman(sessionId: string): Promise<void> {
+  if (config.crisp.fake) {
+    fakeNeedsHuman.add(sessionId);
+    return;
+  }
+  const base = `/website/${config.crisp.websiteId}/conversation/${encodeURIComponent(sessionId)}`;
+  await crispRequest("PATCH", `${base}/state`, { state: "unresolved" });
+  const meta = await crispRequest<{ segments?: string[] }>("GET", `${base}/meta`);
+  const segments = Array.from(new Set([...(meta?.segments ?? []), "night-bot", "needs-human"]));
+  await crispRequest("PATCH", `${base}/meta`, { segments });
 }

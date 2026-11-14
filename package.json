@@ -15,7 +15,8 @@
     "try:history": "tsx scripts/try-history.ts",
     "try:draft": "tsx scripts/try-draft.ts",
     "try:flow": "tsx scripts/try-flow.ts",
-    "check:telegram": "tsx scripts/check-telegram.ts"
+    "check:telegram": "tsx scripts/check-telegram.ts",
+    "try:approvals": "tsx scripts/try-approvals.ts"
   },
   "repository": {
     "type": "git",
