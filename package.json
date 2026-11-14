@@ -17,7 +17,8 @@
     "try:flow": "tsx scripts/try-flow.ts",
     "check:telegram": "tsx scripts/check-telegram.ts",
     "try:approvals": "tsx scripts/try-approvals.ts",
-    "set:telegram-webhook": "tsx scripts/set-telegram-webhook.ts"
+    "set:telegram-webhook": "tsx scripts/set-telegram-webhook.ts",
+    "try:alerts": "tsx scripts/try-alerts.ts"
   },
   "repository": {
     "type": "git",

@@ -91,3 +91,9 @@ export async function editGroupMessage(messageId: number, text: string): Promise
     disable_web_page_preview: true,
   });
 }
+
+
+// Alertă în grupul „Aprobări” (fără butoane)
+export async function sendAlertToGroup(text: string): Promise<void> {
+  await sendToGroup(text);
+}

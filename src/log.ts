@@ -13,6 +13,7 @@ export type EventType =
   | "skipped" // agentul a tăcut (ore de lucru, om online etc.)
   | "draft" // s-a făcut un draft (notă în Crisp; în pasul 4 și în Telegram)  
   | "draft_decision" // omul a apăsat un buton: trimis / respins / expirat
+  | "alert" // alertă trimisă în Telegram (message = tipul ei)
   | "error" // eroare tehnică
   | "budget"; // evenimente legate de credite
 

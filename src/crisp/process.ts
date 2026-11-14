@@ -5,7 +5,8 @@ import { logEvent } from "../log";
 import { getMessages, sendNote } from "./api";
 import { isLastMessageAfterWait, isOwnMessage, markHumanReplied, noteCustomerMessage } from "./chats";
 import { formatDraftNote, saveDraft, setDraftTelegramMessage } from "./drafts";
-import { sendDraftToTelegram } from "../telegram";
+import { sendDraftToTelegram, crispLink } from "../telegram";
+import { checkBudgetWarning, sendAlert } from "../alerts";
 import { checkCanReply } from "./gate";
 import { toTurns } from "./history";
 import { classifyWebhook, type CrispWebhook, type WebhookKind } from "./webhook";
@@ -27,9 +28,11 @@ export async function processWebhook(body: CrispWebhook): Promise<void> {
     } else {
       await logEvent({ sessionId: ev.sessionId, type: "ignored", message: ev.why, payload: { fingerprint: ev.fingerprint } });
     }
-  } catch (err) {
-    // O eroare aici nu are voie să treacă neobservată: o scriem în jurnal
-    await logEvent({ type: "error", message: `processWebhook: ${err instanceof Error ? err.message : String(err)}` });
+  }  catch (err) {
+    // O eroare aici nu are voie să treacă neobservată: jurnal + alertă
+    const msg = err instanceof Error ? err.message : String(err);
+    await logEvent({ type: "error", message: `processWebhook: ${msg}` });
+    await sendAlert("process_error", `Eroare la procesarea unui mesaj din Crisp: ${msg}`);
   }
 }
 
@@ -45,8 +48,11 @@ async function handleCustomerMessage(ev: CustomerEvent): Promise<void> {
 
   // 2. Are voie botul să răspundă acum? (pasul 2)
   const gate = await checkCanReply(sessionId);
-  if (!gate.ok) {
+    if (!gate.ok) {
     await logEvent({ sessionId, type: "skipped", message: gate.reason, payload: { fingerprint } });
+    if (gate.reason === "monthly_budget") {
+      await sendAlert("monthly_budget", "Bugetul lunar s-a terminat: botul nu mai răspunde până luna viitoare (sau până se mărește MONTHLY_BUDGET_USD).", 6 * 60);
+    }
     return;
   }
 
@@ -69,6 +75,11 @@ async function handleCustomerMessage(ev: CustomerEvent): Promise<void> {
       return;
     }
     decision = await decide(turns, sessionId);
+    // Erori tehnice care nu trec singure (credite, cheie, bug la noi) → alertă imediată
+    if (decision.action === "handoff" && decision.errorKind && decision.alert) {
+      await sendAlert(`error_${decision.errorKind}`, `Botul nu a putut răspunde: ${decision.summary}\n${crispLink(sessionId)}`);
+    }
+    await checkBudgetWarning();
   }
 
   // 5. Draftul: salvat în Neon + notă privată în Crisp (clientul NU o vede) + în Telegram cu butoane
