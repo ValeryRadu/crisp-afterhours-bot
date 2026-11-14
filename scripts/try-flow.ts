@@ -5,6 +5,7 @@ import "./test-env-bot-on"; // botul pornit, „mereu noapte”
 import { getFakeNotesForTests, setFakeMessagesForTests, type CrispMessage } from "../src/crisp/api";
 import { getDraftsForTests } from "../src/crisp/drafts";
 import { processWebhook } from "../src/crisp/process";
+import { getFakeTelegramForTests } from "../src/telegram";
 
 let failed = 0;
 function check(name: string, ok: boolean) {
@@ -29,6 +30,10 @@ async function main() {
   check("întrebare → o notă privată în Crisp", notes1.length === 1);
   check("nota e un draft de răspuns", notes1[0]?.includes("AI DRAFT") && notes1[0]?.includes("Reply"));
   check("draftul e salvat", getDraftsForTests().some((d) => d.sessionId === "s-text" && d.decision.action === "reply"));
+  const tg = getFakeTelegramForTests()[0];
+  check("draftul a ajuns în Telegram", tg?.text.includes("DRAFT #1") && tg.text.includes("How do I sign out"));
+  check("cu butoanele „Trimite” și „Nu răspunde”", tg?.buttons.join(",") === "send:1,skip:1");
+  check("numărul mesajului din Telegram e ținut minte", getDraftsForTests()[0].telegramMessageId === 1);
 
   // 2. Bani → draft de transfer
   setFakeMessagesForTests("s-bani", [crispMsg(2, "text", "I want a refund")]);
@@ -47,6 +52,7 @@ async function main() {
   ]);
   await processWebhook(hook("s-om", 4, "text", "hi"));
   check("ultimul mesaj e al omului → fără draft", getFakeNotesForTests("s-om").length === 0);
+  check("…și nimic în Telegram (3 drafturi în total)", getFakeTelegramForTests().length === 3);
 
   console.log(failed ? `\n❌ ${failed} verificări au picat` : "\n✅ Toate verificările au trecut");
   process.exit(failed ? 1 : 0);

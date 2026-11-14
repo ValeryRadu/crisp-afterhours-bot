@@ -5,7 +5,7 @@ import { config } from "../config";
 import type { Decision } from "../agent";
 
 const sql = config.databaseUrl ? neon(config.databaseUrl) : null;
-const memDrafts: { id: number; sessionId: string; customerMessage: string; decision: Decision }[] = [];
+const memDrafts: { id: number; sessionId: string; customerMessage: string; decision: Decision; telegramMessageId?: number }[] = [];
 
 export function getDraftsForTests() {
   return memDrafts;
@@ -32,4 +32,14 @@ export function formatDraftNote(draftId: number, decision: Decision): string {
       ? `Reply · confidence ${decision.confidence.toFixed(2)} · ${decision.kbIds.join(", ") || "no KB entry"}`
       : `Handoff to a human · reason: ${decision.reason}${decision.urgent ? " · URGENT" : ""}\nSummary: ${decision.summary}`;
   return `🤖 AI DRAFT #${draftId} — NOT sent to the customer\n${head}\n———\n${decision.text}`;
+}
+
+// După ce draftul a ajuns în Telegram, ținem minte numărul mesajului (ca să-l actualizăm la apăsarea butonului)
+export async function setDraftTelegramMessage(draftId: number, telegramMessageId: number): Promise<void> {
+  if (!sql) {
+    const d = memDrafts.find((x) => x.id === draftId);
+    if (d) d.telegramMessageId = telegramMessageId;
+    return;
+  }
+  await sql`UPDATE drafts SET telegram_message_id = ${telegramMessageId} WHERE id = ${draftId}`;
 }

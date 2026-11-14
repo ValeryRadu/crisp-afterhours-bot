@@ -4,7 +4,8 @@ import { config } from "../config";
 import { logEvent } from "../log";
 import { getMessages, sendNote } from "./api";
 import { isLastMessageAfterWait, isOwnMessage, markHumanReplied, noteCustomerMessage } from "./chats";
-import { formatDraftNote, saveDraft } from "./drafts";
+import { formatDraftNote, saveDraft, setDraftTelegramMessage } from "./drafts";
+import { sendDraftToTelegram } from "../telegram";
 import { checkCanReply } from "./gate";
 import { toTurns } from "./history";
 import { classifyWebhook, type CrispWebhook, type WebhookKind } from "./webhook";
@@ -70,9 +71,10 @@ async function handleCustomerMessage(ev: CustomerEvent): Promise<void> {
     decision = await decide(turns, sessionId);
   }
 
-  // 5. Draftul: salvat în Neon + notă privată în Crisp (clientul NU o vede)
+  // 5. Draftul: salvat în Neon + notă privată în Crisp (clientul NU o vede) + în Telegram cu butoane
   const draftId = await saveDraft(sessionId, text, decision);
   await sendNote(sessionId, formatDraftNote(draftId, decision));
+  const telegramMessageId = await sendDraftToTelegram(draftId, sessionId, text, decision);
+  await setDraftTelegramMessage(draftId, telegramMessageId);
   await logEvent({ sessionId, type: "draft", message: `#${draftId}`, payload: { fingerprint, draftId, action: decision.action } });
-  // Pasul 4: draftul ajunge și în Telegram, cu butoanele „Trimite” / „Nu răspunde”
 }

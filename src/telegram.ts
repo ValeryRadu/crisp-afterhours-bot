@@ -1,0 +1,68 @@
+// Telegram: drafturile ajung în grupul „Aprobări”, cu butoanele „Trimite” / „Nu răspunde”.
+// TELEGRAM_FAKE=true (în teste): nu se trimite nimic, mesajele se țin în memorie.
+import type { Decision } from "./agent";
+import { config } from "./config";
+
+const fakeSent: { text: string; buttons: string[] }[] = [];
+export function getFakeTelegramForTests() {
+  return fakeSent;
+}
+
+type Button = { text: string; callback_data: string };
+
+async function telegramRequest<T>(method: string, body: unknown): Promise<T> {
+  const res = await fetch(`https://api.telegram.org/bot${config.telegram.botToken}/${method}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const json = (await res.json().catch(() => null)) as { ok?: boolean; result?: T; description?: string } | null;
+  if (!json?.ok) throw new Error(`Telegram ${method} → ${res.status}: ${json?.description ?? "fără detalii"}`);
+  return json.result as T;
+}
+
+// Trimite un mesaj în grup; întoarce numărul mesajului (ca să-l putem modifica după apăsarea butonului)
+async function sendToGroup(text: string, buttons: Button[] = []): Promise<number> {
+  if (config.telegram.fake) {
+    fakeSent.push({ text, buttons: buttons.map((b) => b.callback_data) });
+    return fakeSent.length;
+  }
+  const msg = await telegramRequest<{ message_id: number }>("sendMessage", {
+    chat_id: config.telegram.chatId,
+    text: text.slice(0, 4000), // limita Telegram: 4096 caractere
+    disable_web_page_preview: true,
+    ...(buttons.length && { reply_markup: { inline_keyboard: [buttons] } }),
+  });
+  return msg.message_id;
+}
+
+// Linkul spre conversație în Crisp (pentru omul de gardă)
+export function crispLink(sessionId: string): string {
+  return `https://app.crisp.chat/website/${config.crisp.websiteId}/inbox/${sessionId}/`;
+}
+
+// Textul mesajului din Telegram: întrebarea, decizia botului și răspunsul pregătit
+export function formatDraftForTelegram(draftId: number, sessionId: string, customerMessage: string, decision: Decision): string {
+  const head =
+    decision.action === "reply"
+      ? `💬 Răspuns · încredere ${decision.confidence.toFixed(2)} · ${decision.kbIds.join(", ") || "fără intrare"}`
+      : `🙋 Transfer la om · motiv: ${decision.reason}${decision.urgent ? " · ⚠️ URGENT" : ""}\nRezumat: ${decision.summary}`;
+  const question = customerMessage.length > 500 ? `${customerMessage.slice(0, 500)}…` : customerMessage;
+  return [
+    `📝 DRAFT #${draftId}`,
+    `Clientul: ${question}`,
+    head,
+    "———",
+    decision.text,
+    "———",
+    crispLink(sessionId),
+  ].join("\n");
+}
+
+// Draftul în grupul „Aprobări”, cu cele două butoane. callback_data = „send:12” / „skip:12”
+export async function sendDraftToTelegram(draftId: number, sessionId: string, customerMessage: string, decision: Decision): Promise<number> {
+  return sendToGroup(formatDraftForTelegram(draftId, sessionId, customerMessage, decision), [
+    { text: "✅ Trimite", callback_data: `send:${draftId}` },
+    { text: "🚫 Nu răspunde", callback_data: `skip:${draftId}` },
+  ]);
+}

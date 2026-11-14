@@ -89,6 +89,13 @@ export const config = {
     fake: bool("CRISP_FAKE", false),
   },
 
+    telegram: {
+    // Botul „Aprobări” (de la @BotFather) și grupul în care pune drafturile
+    botToken: process.env.TELEGRAM_BOT_TOKEN?.trim() ?? "",
+    chatId: process.env.TELEGRAM_CHAT_ID?.trim() ?? "",
+    // true = nu trimitem nimic în Telegram (teste)
+    fake: bool("TELEGRAM_FAKE", false),
+  },
   
   databaseUrl: process.env.DATABASE_URL?.trim() || null,
 } as const;
