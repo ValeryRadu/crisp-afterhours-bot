@@ -5,7 +5,7 @@ import "./test-env-bot-on"; // botul pornit, „mereu noapte”
 import { getFakeNotesForTests, setFakeMessagesForTests, type CrispMessage } from "../src/crisp/api";
 import { getDraftsForTests } from "../src/crisp/drafts";
 import { processWebhook } from "../src/crisp/process";
-import { getFakeTelegramForTests } from "../src/telegram";
+import { getFakeTelegramEditsForTests, getFakeTelegramForTests } from "../src/telegram";
 
 let failed = 0;
 function check(name: string, ok: boolean) {
@@ -62,6 +62,16 @@ async function main() {
   check("draftul din Neon NU conține emailul clientului", !!draftPii && !draftPii.customerMessage.includes("john.doe@example.com"));
   check("mesajul din Telegram NU conține emailul clientului", !getFakeTelegramForTests().at(-1)?.text.includes("john.doe@example.com"));
   check("textul pentru client rămâne neatins", draftPii?.decision.text.startsWith("Thanks for reaching out") === true);
+  
+    // 6. Riscul A: clientul mai scrie după primul draft → draftul vechi expiră
+  setFakeMessagesForTests("s-doi", [crispMsg(7, "text", "How do I sign out?")]);
+  await processWebhook(hook("s-doi", 7, "text", "How do I sign out?"));
+  setFakeMessagesForTests("s-doi", [crispMsg(7, "text", "How do I sign out?"), crispMsg(8, "text", "And how do I install the extension?")]);
+  await processWebhook(hook("s-doi", 8, "text", "And how do I install the extension?"));
+  const doi = getDraftsForTests().filter((d) => d.sessionId === "s-doi");
+  check("două drafturi în același chat → primul devine „expired”", doi.length === 2 && doi[0].status === "expired" && doi[1].status === "pending");
+  check("în Telegram, primul draft arată „Înlocuit de draftul…”", getFakeTelegramEditsForTests().some((e) => e.text.includes(`DRAFT #${doi[0]?.id}`) && e.text.includes("Înlocuit")));
+
   console.log(failed ? `\n❌ ${failed} verificări au picat` : "\n✅ Toate verificările au trecut");
   process.exit(failed ? 1 : 0);
 }

@@ -88,3 +88,20 @@ export async function decideDraft(draftId: number, status: Exclude<DraftStatus, 
     RETURNING id`;
   return rows.length > 0;
 }
+
+
+// Riscul A: un draft nou în același chat le face „expirate” pe cele vechi încă neaprobate
+// (clientul a mai scris cât botul lucra la primul mesaj → altfel ar fi două răspunsuri).
+// Întoarce drafturile expirate, ca să le actualizăm mesajele din Telegram.
+export async function expireOlderDrafts(sessionId: string, newDraftId: number): Promise<{ id: number; telegramMessageId?: number }[]> {
+  if (!sql) {
+    const old = memDrafts.filter((d) => d.sessionId === sessionId && d.status === "pending" && d.id < newDraftId);
+    for (const d of old) d.status = "expired";
+    return old.map((d) => ({ id: d.id, telegramMessageId: d.telegramMessageId }));
+  }
+  const rows = await sql`
+    UPDATE drafts SET status = 'expired', decided_by = 'bot', decided_at = now()
+    WHERE session_id = ${sessionId} AND status = 'pending' AND id < ${newDraftId}
+    RETURNING id, telegram_message_id`;
+  return rows.map((r) => ({ id: Number(r.id), telegramMessageId: r.telegram_message_id ? Number(r.telegram_message_id) : undefined }));
+}

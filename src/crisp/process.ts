@@ -5,8 +5,8 @@ import { logEvent } from "../log";
 import { maskText } from "../mask";
 import { getMessages, sendNote } from "./api";
 import { isLastMessageAfterWait, isOwnMessage, markHumanReplied, noteCustomerMessage } from "./chats";
-import { formatDraftNote, saveDraft, setDraftTelegramMessage } from "./drafts";
-import { sendDraftToTelegram, crispLink } from "../telegram";
+import { expireOlderDrafts, formatDraftNote, saveDraft, setDraftTelegramMessage } from "./drafts";
+import { editGroupMessage, sendDraftToTelegram, crispLink } from "../telegram";
 import { checkBudgetWarning, sendAlert } from "../alerts";
 import { checkCanReply } from "./gate";
 import { toTurns } from "./history";
@@ -91,5 +91,12 @@ async function handleCustomerMessage(ev: CustomerEvent): Promise<void> {
   await sendNote(sessionId, formatDraftNote(draftId, decision)); // nota rămâne în Crisp, unde e deja chatul
   const telegramMessageId = await sendDraftToTelegram(draftId, sessionId, safeQuestion, safeDecision);
   await setDraftTelegramMessage(draftId, telegramMessageId);
+
+  // 6. Riscul A: drafturile vechi din același chat nu mai sunt valabile (cel nou vede tot istoricul)
+  for (const old of await expireOlderDrafts(sessionId, draftId)) {
+    if (old.telegramMessageId) {
+      await editGroupMessage(old.telegramMessageId, `📝 DRAFT #${old.id}\n⌛ Înlocuit de draftul #${draftId}: clientul a mai scris. Nu mai e valabil.`);
+    }
+  }
   await logEvent({ sessionId, type: "draft", message: `#${draftId}`, payload: { fingerprint, draftId, action: decision.action } });
 }
