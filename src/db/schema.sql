@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS events_log (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_events_session ON events_log (session_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_events_created ON events_log (created_at); -- suma bugetului pe lună, alertele
 
 -- 3. FINGERPRINT-URI: amprentele mesajelor trimise de bot
 CREATE TABLE IF NOT EXISTS own_message_fingerprints (
@@ -53,3 +54,5 @@ CREATE INDEX IF NOT EXISTS idx_drafts_status ON drafts (status, created_at);
 -- MODIFICĂRI pentru o bază deja creată (se rulează o singură dată în Neon → SQL Editor)
 -- 12.11.2026: costul fiecărui apel, pentru limita de buget
 ALTER TABLE events_log ADD COLUMN IF NOT EXISTS cost_usd NUMERIC(10, 6);
+-- 16.11.2026: index pe dată, pentru suma bugetului pe lună (riscul E)
+CREATE INDEX IF NOT EXISTS idx_events_created ON events_log (created_at);
