@@ -2,6 +2,7 @@
 import { attachmentHandoff, decide, type Decision } from "../agent";
 import { config } from "../config";
 import { logEvent } from "../log";
+import { maskText } from "../mask";
 import { getMessages, sendNote } from "./api";
 import { isLastMessageAfterWait, isOwnMessage, markHumanReplied, noteCustomerMessage } from "./chats";
 import { formatDraftNote, saveDraft, setDraftTelegramMessage } from "./drafts";
@@ -81,11 +82,14 @@ async function handleCustomerMessage(ev: CustomerEvent): Promise<void> {
     }
     await checkBudgetWarning();
   }
-
-  // 5. Draftul: salvat în Neon + notă privată în Crisp (clientul NU o vede) + în Telegram cu butoane
-  const draftId = await saveDraft(sessionId, text, decision);
-  await sendNote(sessionId, formatDraftNote(draftId, decision));
-  const telegramMessageId = await sendDraftToTelegram(draftId, sessionId, text, decision);
+  // 5. Draftul: salvat în Neon + notă privată în Crisp (clientul NU o vede) + în Telegram cu butoane.
+  //    Riscul D: în Neon și în Telegram NU ajung emailurile/telefoanele clientului (le mascăm).
+  //    decision.text NU se mască: e textul exact pentru client (și are support@loadhunter.io).
+  const safeQuestion = maskText(text);
+  const safeDecision: Decision = decision.action === "handoff" ? { ...decision, summary: maskText(decision.summary) } : decision;
+  const draftId = await saveDraft(sessionId, safeQuestion, safeDecision);
+  await sendNote(sessionId, formatDraftNote(draftId, decision)); // nota rămâne în Crisp, unde e deja chatul
+  const telegramMessageId = await sendDraftToTelegram(draftId, sessionId, safeQuestion, safeDecision);
   await setDraftTelegramMessage(draftId, telegramMessageId);
   await logEvent({ sessionId, type: "draft", message: `#${draftId}`, payload: { fingerprint, draftId, action: decision.action } });
 }

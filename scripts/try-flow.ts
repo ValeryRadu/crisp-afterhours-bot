@@ -54,6 +54,14 @@ async function main() {
   check("ultimul mesaj e al omului → fără draft", getFakeNotesForTests("s-om").length === 0);
   check("…și nimic în Telegram (3 drafturi în total)", getFakeTelegramForTests().length === 3);
 
+    // 5. Riscul D: emailul clientului NU ajunge nemascat în Neon (drafts) și în Telegram
+  const q = "My email is john.doe@example.com, I want a refund";
+  setFakeMessagesForTests("s-pii", [crispMsg(6, "text", q)]);
+  await processWebhook(hook("s-pii", 6, "text", q));
+  const draftPii = getDraftsForTests().find((d) => d.sessionId === "s-pii");
+  check("draftul din Neon NU conține emailul clientului", !!draftPii && !draftPii.customerMessage.includes("john.doe@example.com"));
+  check("mesajul din Telegram NU conține emailul clientului", !getFakeTelegramForTests().at(-1)?.text.includes("john.doe@example.com"));
+  check("textul pentru client rămâne neatins", draftPii?.decision.text.startsWith("Thanks for reaching out") === true);
   console.log(failed ? `\n❌ ${failed} verificări au picat` : "\n✅ Toate verificările au trecut");
   process.exit(failed ? 1 : 0);
 }
