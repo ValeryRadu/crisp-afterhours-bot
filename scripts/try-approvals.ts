@@ -40,6 +40,7 @@ async function main() {
   await press(`skip:${d2}`);
   check("„Nu răspunde” → clientul nu primește nimic", getFakeSentToCustomerForTests("s2").length === 0);
   check("draftul devine „rejected”", (await getDraft(d2))?.status === "rejected");
+  check("„Nu răspunde” → chatul marcat „unresolved” + needs-human", isMarkedNeedsHumanForTests("s2"));
 
   // 4. Transfer → textul de transfer + marcaj „așteaptă om”
   const d3 = await saveDraft("s3", "[file]", attachmentHandoff("file"));

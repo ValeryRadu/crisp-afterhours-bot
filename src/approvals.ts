@@ -44,7 +44,19 @@ export async function handleTelegramUpdate(update: TelegramUpdate): Promise<void
       await answerButton(q.id, "Draftul a fost deja decis");
       return;
     }
-    await finish(`🚫 Respins de ${who}. Clientul nu a primit nimic.`);
+        // Respins = întrebarea o preia suportul → chatul marcat în Crisp ca la transfer, ca să nu fie uitat
+    let marked = true;
+    try {
+      await markNeedsHuman(draft.sessionId);
+    } catch (err) {
+      marked = false;
+      await logEvent({ sessionId: draft.sessionId, type: "error", message: `markNeedsHuman la respingere: ${err instanceof Error ? err.message : String(err)}`, payload: { draftId } });
+    }
+    await finish(
+      marked
+        ? `🚫 Respins de ${who}. Clientul nu a primit nimic. Chatul e marcat „needs-human” în Crisp.`
+        : `🚫 Respins de ${who}. Clientul nu a primit nimic. ⚠️ Chatul NU a putut fi marcat în Crisp: verificați-l manual.`,
+    );
     await answerButton(q.id, "Respins");
     await logEvent({ sessionId: draft.sessionId, type: "draft_decision", message: "rejected", payload: { draftId, by: who } });
     return;
