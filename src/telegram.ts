@@ -46,7 +46,7 @@ export function crispLink(sessionId: string): string {
 }
 
 // Textul mesajului din Telegram: întrebarea, decizia botului și răspunsul pregătit
-export function formatDraftForTelegram(draftId: number, sessionId: string, customerMessage: string, decision: Decision): string {
+export function formatDraftForTelegram(draftId: number, sessionId: string, customerMessage: string, decision: Decision, reofferedFrom?: number): string {
   const head =
     decision.action === "reply"
       ? `💬 Răspuns · încredere ${decision.confidence.toFixed(2)} · ${decision.kbIds.join(", ") || "fără intrare"}`
@@ -54,6 +54,7 @@ export function formatDraftForTelegram(draftId: number, sessionId: string, custo
   const question = customerMessage.length > 500 ? `${customerMessage.slice(0, 500)}…` : customerMessage;
   return [
     `📝 DRAFT #${draftId}`,
+    ...(reofferedFrom ? [`⚠️ Întrebare respinsă în draftul #${reofferedFrom} — suportul încă nu i-a răspuns`] : []),
     `Clientul: ${question}`,
     head,
     "———",
@@ -64,8 +65,8 @@ export function formatDraftForTelegram(draftId: number, sessionId: string, custo
 }
 
 // Draftul în grupul „Aprobări”, cu cele două butoane. callback_data = „send:12” / „skip:12”
-export async function sendDraftToTelegram(draftId: number, sessionId: string, customerMessage: string, decision: Decision): Promise<number> {
-  return sendToGroup(formatDraftForTelegram(draftId, sessionId, customerMessage, decision), [
+export async function sendDraftToTelegram(draftId: number, sessionId: string, customerMessage: string, decision: Decision, reofferedFrom?: number): Promise<number> {
+  return sendToGroup(formatDraftForTelegram(draftId, sessionId, customerMessage, decision, reofferedFrom), [
     { text: "✅ Trimite", callback_data: `send:${draftId}` },
     { text: "🚫 Nu răspunde", callback_data: `skip:${draftId}` },
   ]);
@@ -97,3 +98,5 @@ export async function editGroupMessage(messageId: number, text: string): Promise
 export async function sendAlertToGroup(text: string): Promise<void> {
   await sendToGroup(text);
 }
+
+

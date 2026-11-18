@@ -46,6 +46,7 @@ CREATE TABLE IF NOT EXISTS drafts (
   decided_at           TIMESTAMPTZ,
   -- 13.11.2026: decizia întreagă a botului, pentru butonul „Trimite” din Telegram
   ALTER TABLE drafts ADD COLUMN IF NOT EXISTS decision JSONB;
+  reoffered_from       BIGINT,      -- reoferirea întrebării respinse din draftul #N (o singură dată)
   created_at           TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_drafts_status ON drafts (status, created_at);
@@ -56,3 +57,6 @@ CREATE INDEX IF NOT EXISTS idx_drafts_status ON drafts (status, created_at);
 ALTER TABLE events_log ADD COLUMN IF NOT EXISTS cost_usd NUMERIC(10, 6);
 -- 16.11.2026: index pe dată, pentru suma bugetului pe lună (riscul E)
 CREATE INDEX IF NOT EXISTS idx_events_created ON events_log (created_at);
+
+-- 18.11.2026: întrebarea respinsă reoferită separat (varianta 2), o singură dată
+ALTER TABLE drafts ADD COLUMN IF NOT EXISTS reoffered_from BIGINT;

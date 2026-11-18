@@ -14,6 +14,8 @@ interface Draft {
   status: DraftStatus;
   createdAt: Date;
   telegramMessageId?: number;
+  decidedAt?: Date;
+  reofferedFrom?: number; // dacă e reoferirea unei întrebări respinse: numărul draftului respins
 }
 const memDrafts: Draft[] = [];
 
@@ -22,26 +24,27 @@ export function getDraftsForTests() {
 }
 
 // Salvează draftul și întoarce numărul lui (îl folosesc butoanele din Telegram)
-export async function saveDraft(sessionId: string, customerMessage: string, decision: Decision): Promise<number> {
+export async function saveDraft(sessionId: string, customerMessage: string, decision: Decision, reofferedFrom?: number): Promise<number> {
   if (!sql) {
     const id = memDrafts.length + 1;
-    memDrafts.push({ id, sessionId, customerMessage, decision, status: "pending", createdAt: new Date() });
+    memDrafts.push({ id, sessionId, customerMessage, decision, status: "pending", createdAt: new Date(), reofferedFrom });
     return id;
   }
   const rows = await sql`
-    INSERT INTO drafts (session_id, customer_message, draft_text, confidence, decision)
-    VALUES (${sessionId}, ${customerMessage}, ${decision.text}, ${decision.confidence ?? null}, ${JSON.stringify(decision)})
+    INSERT INTO drafts (session_id, customer_message, draft_text, confidence, decision, reoffered_from)
+    VALUES (${sessionId}, ${customerMessage}, ${decision.text}, ${decision.confidence ?? null}, ${JSON.stringify(decision)}, ${reofferedFrom ?? null})
     RETURNING id`;
   return Number(rows[0].id);
 }
 
 // Textul notei private din Crisp: ce ar primi clientul și de ce
-export function formatDraftNote(draftId: number, decision: Decision): string {
+export function formatDraftNote(draftId: number, decision: Decision, reofferedFrom?: number): string {
   const head =
     decision.action === "reply"
       ? `Reply · confidence ${decision.confidence.toFixed(2)} · ${decision.kbIds.join(", ") || "no KB entry"}`
       : `Handoff to a human · reason: ${decision.reason}${decision.urgent ? " · URGENT" : ""}\nSummary: ${decision.summary}`;
-  return `🤖 AI DRAFT #${draftId} — NOT sent to the customer\n${head}\n———\n${decision.text}`;
+  const label = reofferedFrom ? `\n⚠️ Re-offered: question rejected in draft #${reofferedFrom}, still unanswered by the team` : "";
+  return `🤖 AI DRAFT #${draftId} — NOT sent to the customer${label}\n${head}\n———\n${decision.text}`;
 }
 
 // După ce draftul a ajuns în Telegram, ținem minte numărul mesajului (ca să-l actualizăm la apăsarea butonului)
@@ -58,7 +61,7 @@ export async function setDraftTelegramMessage(draftId: number, telegramMessageId
 export async function getDraft(draftId: number): Promise<Draft | null> {
   if (!sql) return memDrafts.find((d) => d.id === draftId) ?? null;
   const rows = await sql`
-    SELECT id, session_id, customer_message, decision, status, created_at, telegram_message_id
+    SELECT id, session_id, customer_message, decision, status, created_at, telegram_message_id, decided_at, reoffered_from
     FROM drafts WHERE id = ${draftId}`;
   const r = rows[0];
   if (!r) return null;
@@ -70,6 +73,8 @@ export async function getDraft(draftId: number): Promise<Draft | null> {
     status: r.status as DraftStatus,
     createdAt: new Date(r.created_at as string),
     telegramMessageId: r.telegram_message_id ? Number(r.telegram_message_id) : undefined,
+    decidedAt: r.decided_at ? new Date(r.decided_at as string) : undefined,
+    reofferedFrom: r.reoffered_from ? Number(r.reoffered_from) : undefined,
   };
 }
 
@@ -80,6 +85,7 @@ export async function decideDraft(draftId: number, status: Exclude<DraftStatus, 
     const d = memDrafts.find((x) => x.id === draftId);
     if (!d || d.status !== "pending") return false;
     d.status = status;
+    d.decidedAt = new Date();
     return true;
   }
   const rows = await sql`
@@ -88,7 +94,6 @@ export async function decideDraft(draftId: number, status: Exclude<DraftStatus, 
     RETURNING id`;
   return rows.length > 0;
 }
-
 
 // Riscul A: un draft nou în același chat le face „expirate” pe cele vechi încă neaprobate
 // (clientul a mai scris cât botul lucra la primul mesaj → altfel ar fi două răspunsuri).
@@ -104,4 +109,36 @@ export async function expireOlderDrafts(sessionId: string, newDraftId: number): 
     WHERE session_id = ${sessionId} AND status = 'pending' AND id < ${newDraftId}
     RETURNING id, telegram_message_id`;
   return rows.map((r) => ({ id: Number(r.id), telegramMessageId: r.telegram_message_id ? Number(r.telegram_message_id) : undefined }));
+}
+
+// Ultimul draft RESPINS din chat la care încă n-a răspuns un om și care n-a mai fost reoferit.
+// Reguli: (1) un om a răspuns după respingere → nu; (2) doar O reîncercare: nici draftul respins
+// reoferit deja, nici o reoferire respinsă la rândul ei; (3) doar ultimul draft respins.
+export async function findUnansweredRejected(sessionId: string, lastHumanAt: Date | null): Promise<{ id: number; createdAt: Date } | null> {
+  if (!sql) {
+    const d = memDrafts
+      .filter((x) => x.sessionId === sessionId && x.status === "rejected" && x.reofferedFrom === undefined)
+      .filter((x) => !lastHumanAt || (x.decidedAt ?? new Date(0)) > lastHumanAt)
+      .filter((x) => !memDrafts.some((r) => r.reofferedFrom === x.id))
+      .at(-1);
+    return d ? { id: d.id, createdAt: d.createdAt } : null;
+  }
+  const rows = await sql`
+    SELECT d.id, d.created_at FROM drafts d
+    WHERE d.session_id = ${sessionId} AND d.status = 'rejected' AND d.reoffered_from IS NULL
+      AND (${lastHumanAt ? lastHumanAt.toISOString() : null}::timestamptz IS NULL OR d.decided_at > ${lastHumanAt ? lastHumanAt.toISOString() : null}::timestamptz)
+      AND NOT EXISTS (SELECT 1 FROM drafts r WHERE r.reoffered_from = d.id)
+    ORDER BY d.id DESC LIMIT 1`;
+  return rows[0] ? { id: Number(rows[0].id), createdAt: new Date(rows[0].created_at as string) } : null;
+}
+
+// Când a fost făcut ultimul draft RESPINS din chat (null = niciunul). Mesajele de până atunci le-a preluat
+// echipa (sau sunt reoferite separat) → în conversația pentru Claude punem după ele marcajul HANDLED_MARKER.
+export async function latestRejectedAt(sessionId: string): Promise<Date | null> {
+  if (!sql) return memDrafts.filter((d) => d.sessionId === sessionId && d.status === "rejected").at(-1)?.createdAt ?? null;
+  const rows = await sql`
+    SELECT created_at FROM drafts
+    WHERE session_id = ${sessionId} AND status = 'rejected'
+    ORDER BY id DESC LIMIT 1`;
+  return rows[0] ? new Date(rows[0].created_at as string) : null;
 }

@@ -2,7 +2,7 @@
 // Rulează cu: npm run try:history
 import "./test-env"; // PRIMUL import: setările de test
 import type { CrispMessage } from "../src/crisp/api";
-import { toTurns } from "../src/crisp/history";
+import { HANDLED_MARKER, toTurns } from "../src/crisp/history";
 
 let failed = 0;
 function check(name: string, ok: boolean) {
@@ -31,6 +31,16 @@ check("textul clientului e curățat de spații", turns[2].text === "loads don't
 check("captura → mesaj „nu o poți vedea” pentru Claude", turns[3].role === "customer" && turns[3].text.includes("attachment (file)"));
 check("prezentarea botului rămâne ca mesaj al agentului", turns[0].role === "agent");
 check("ordinea: de la cel mai vechi", toTurns([...history].reverse()).map((x) => x.text).join("|") === turns.map((x) => x.text).join("|"));
+
+
+// Marcajul „le-a preluat echipa” după mesajele dintr-un draft respins (varianta 2)
+const withRejected: CrispMessage[] = [
+  { from: "user", type: "text", content: "How do I cancel?", fingerprint: 1, timestamp: 1_000 },
+  { from: "user", type: "text", content: "How do I install?", fingerprint: 2, timestamp: 5_000 },
+];
+const marked = toTurns(withRejected, 2_000).map((x) => x.text);
+check("marcajul stă între întrebarea respinsă și cea nouă", marked.join("|") === `How do I cancel?|${HANDLED_MARKER}|How do I install?`);
+check("fără draft respins → fără marcaj", !toTurns(withRejected).some((x) => x.text === HANDLED_MARKER));
 
 console.log(failed ? `\n❌ ${failed} verificări au picat` : "\n✅ Toate verificările au trecut");
 process.exit(failed ? 1 : 0);

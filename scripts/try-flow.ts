@@ -3,7 +3,8 @@
 import "./test-env"; // PRIMUL import: setările de test
 import "./test-env-bot-on"; // botul pornit, „mereu noapte”
 import { getFakeNotesForTests, setFakeMessagesForTests, type CrispMessage } from "../src/crisp/api";
-import { getDraftsForTests } from "../src/crisp/drafts";
+import { decideDraft, getDraftsForTests } from "../src/crisp/drafts";
+import { markHumanReplied } from "../src/crisp/chats";
 import { processWebhook } from "../src/crisp/process";
 import { getFakeTelegramEditsForTests, getFakeTelegramForTests } from "../src/telegram";
 
@@ -72,6 +73,40 @@ async function main() {
   check("două drafturi în același chat → primul devine „expired”", doi.length === 2 && doi[0].status === "expired" && doi[1].status === "pending");
   check("în Telegram, primul draft arată „Înlocuit de draftul…”", getFakeTelegramEditsForTests().some((e) => e.text.includes(`DRAFT #${doi[0]?.id}`) && e.text.includes("Înlocuit")));
 
+
+    // 7. Varianta 2: întrebarea respinsă și încă fără răspuns → un draft separat, cu etichetă
+  const tick = () => new Promise((r) => setTimeout(r, 5));
+  setFakeMessagesForTests("s-resp", [crispMsg(10, "text", "How do I sign out?")]);
+  await processWebhook(hook("s-resp", 10, "text", "How do I sign out?"));
+  const rejectedId = getDraftsForTests().filter((d) => d.sessionId === "s-resp")[0].id;
+  await decideDraft(rejectedId, "rejected", "@ana");
+  await tick();
+  setFakeMessagesForTests("s-resp", [crispMsg(10, "text", "How do I sign out?"), { ...crispMsg(11, "text", "How do I install?"), timestamp: Date.now() }]);
+  await processWebhook(hook("s-resp", 11, "text", "How do I install?"));
+  const resp = getDraftsForTests().filter((d) => d.sessionId === "s-resp");
+  check("respins + mesaj nou → 2 drafturi noi (întrebarea nouă + cea respinsă)", resp.length === 3);
+  check("al doilea draft nou e reoferirea celui respins", resp[2]?.reofferedFrom === rejectedId && resp[1]?.reofferedFrom === undefined);
+  check("draftul reoferit are eticheta în Telegram", getFakeTelegramForTests().at(-1)?.text.includes(`Întrebare respinsă în draftul #${rejectedId}`) === true);
+  check("reoferirea NU expiră draftul pentru întrebarea nouă", resp[1]?.status === "pending");
+
+  // Regula 2: reoferirea respinsă și ea → a treia oară nu mai apare
+  await decideDraft(resp[2].id, "rejected", "@ana");
+  await decideDraft(resp[1].id, "sent", "@ana");
+  await tick();
+  setFakeMessagesForTests("s-resp", [crispMsg(10, "text", "How do I sign out?"), crispMsg(11, "text", "How do I install?"), { ...crispMsg(12, "text", "thanks"), timestamp: Date.now() }]);
+  await processWebhook(hook("s-resp", 12, "text", "thanks"));
+  check("respinsă de două ori → nu mai e reoferită (un singur draft nou)", getDraftsForTests().filter((d) => d.sessionId === "s-resp").length === 4);
+
+  // Regula 1: un om a răspuns după respingere → fără reoferire
+  setFakeMessagesForTests("s-om2", [crispMsg(20, "text", "How do I sign out?")]);
+  await processWebhook(hook("s-om2", 20, "text", "How do I sign out?"));
+  await decideDraft(getDraftsForTests().filter((d) => d.sessionId === "s-om2")[0].id, "rejected", "@ana");
+  await tick();
+  await markHumanReplied("s-om2");
+  await tick();
+  setFakeMessagesForTests("s-om2", [crispMsg(20, "text", "How do I sign out?"), { ...crispMsg(21, "text", "And install?"), timestamp: Date.now() }]);
+  await processWebhook(hook("s-om2", 21, "text", "And install?"));
+  check("un om a răspuns după respingere → fără reoferire", !getDraftsForTests().some((d) => d.sessionId === "s-om2" && d.reofferedFrom));
   console.log(failed ? `\n❌ ${failed} verificări au picat` : "\n✅ Toate verificările au trecut");
   process.exit(failed ? 1 : 0);
 }
