@@ -97,6 +97,20 @@ async function main() {
   await processWebhook(hook("s-resp", 12, "text", "thanks"));
   check("respinsă de două ori → nu mai e reoferită (un singur draft nou)", getDraftsForTests().filter((d) => d.sessionId === "s-resp").length === 4);
 
+    // Bug 4: reamintirea a expirat nevăzută (clientul a mai scris) → se reoferă din nou
+  setFakeMessagesForTests("s-exp", [crispMsg(30, "text", "How do I sign out?")]);
+  await processWebhook(hook("s-exp", 30, "text", "How do I sign out?"));
+  await decideDraft(getDraftsForTests().filter((d) => d.sessionId === "s-exp")[0].id, "rejected", "@ana");
+  await tick();
+  setFakeMessagesForTests("s-exp", [crispMsg(30, "text", "How do I sign out?"), { ...crispMsg(31, "text", "How do I install?"), timestamp: Date.now() }]);
+  await processWebhook(hook("s-exp", 31, "text", "How do I install?")); // → A + B (reamintire), nimeni nu apasă
+  await tick();
+  setFakeMessagesForTests("s-exp", [crispMsg(30, "text", "How do I sign out?"), crispMsg(31, "text", "How do I install?"), { ...crispMsg(32, "text", "hello?"), timestamp: Date.now() }]);
+  await processWebhook(hook("s-exp", 32, "text", "hello?")); // B expiră → trebuie o reamintire nouă
+  const exp = getDraftsForTests().filter((d) => d.sessionId === "s-exp");
+  const reminders = exp.filter((d) => d.reofferedFrom === exp[0].id);
+  check("bug 4: reamintirea expirată nevăzută → se face una nouă", reminders.length === 2 && reminders[0].status === "expired" && reminders[1].status === "pending");
+
   // Regula 1: un om a răspuns după respingere → fără reoferire
   setFakeMessagesForTests("s-om2", [crispMsg(20, "text", "How do I sign out?")]);
   await processWebhook(hook("s-om2", 20, "text", "How do I sign out?"));

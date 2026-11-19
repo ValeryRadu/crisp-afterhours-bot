@@ -119,7 +119,7 @@ export async function findUnansweredRejected(sessionId: string, lastHumanAt: Dat
     const d = memDrafts
       .filter((x) => x.sessionId === sessionId && x.status === "rejected" && x.reofferedFrom === undefined)
       .filter((x) => !lastHumanAt || (x.decidedAt ?? new Date(0)) > lastHumanAt)
-      .filter((x) => !memDrafts.some((r) => r.reofferedFrom === x.id))
+      .filter((x) => !memDrafts.some((r) => r.reofferedFrom === x.id && (r.status === "sent" || r.status === "rejected")))
       .at(-1);
     return d ? { id: d.id, createdAt: d.createdAt } : null;
   }
@@ -127,13 +127,16 @@ export async function findUnansweredRejected(sessionId: string, lastHumanAt: Dat
     SELECT d.id, d.created_at FROM drafts d
     WHERE d.session_id = ${sessionId} AND d.status = 'rejected' AND d.reoffered_from IS NULL
       AND (${lastHumanAt ? lastHumanAt.toISOString() : null}::timestamptz IS NULL OR d.decided_at > ${lastHumanAt ? lastHumanAt.toISOString() : null}::timestamptz)
-      AND NOT EXISTS (SELECT 1 FROM drafts r WHERE r.reoffered_from = d.id)
+      AND NOT EXISTS (SELECT 1 FROM drafts r WHERE r.reoffered_from = d.id AND r.status IN ('sent', 'rejected'))
     ORDER BY d.id DESC LIMIT 1`;
   return rows[0] ? { id: Number(rows[0].id), createdAt: new Date(rows[0].created_at as string) } : null;
 }
 
 // Când a fost făcut ultimul draft RESPINS din chat (null = niciunul). Mesajele de până atunci le-a preluat
 // echipa (sau sunt reoferite separat) → în conversația pentru Claude punem după ele marcajul HANDLED_MARKER.
+// Bug 4 (19.11): o reoferire „consumă” reîncercarea doar dacă un OM a apăsat pe ea (sent / rejected).
+// Dacă a expirat nevăzută (clientul a mai scris), întrebarea se reoferă din nou.
+
 export async function latestRejectedAt(sessionId: string): Promise<Date | null> {
   if (!sql) return memDrafts.filter((d) => d.sessionId === sessionId && d.status === "rejected").at(-1)?.createdAt ?? null;
   const rows = await sql`
