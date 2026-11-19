@@ -128,6 +128,10 @@ async function main() {
   // Punctul 17: confidence în afara intervalului 0–1
   check("confidence 85 (procente) → transfer", g(reply(["KB-12"], 85)) === "invalid_confidence");
   check("confidence negativă → transfer", g(reply(["KB-12"], -0.5)) === "invalid_confidence");
+    // Bug 3: încrederea ca text
+  check("confidence „0.92” (text) → acceptată, răspunsul trece", g(reply(["KB-12"], "0.92" as unknown as number)) === "reply");
+  const bad = reply(["KB-12"], "abc" as unknown as number);
+  check("confidence „abc” → transfer, cu valoarea primită în rezumat", bad.action === "handoff" && bad.reason === "invalid_confidence" && bad.summary.includes("abc"));
   // Punctul 16: răspuns prea lung
   check("răspuns de 81 de cuvinte → transfer", g(reply(["KB-12"], 0.95, "word ".repeat(81))) === "reply_too_long");
   check("răspuns de 80 de cuvinte → trece", g(reply(["KB-12"], 0.95, "word ".repeat(80))) === "reply");

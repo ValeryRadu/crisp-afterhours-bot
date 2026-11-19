@@ -55,6 +55,14 @@ function isValidConfidence(c: unknown): c is number {
   return typeof c === "number" && Number.isFinite(c) && c >= 0 && c <= 1;
 }
 
+
+// Bug 3 (19.11): Claude trimite uneori încrederea ca text („0.9”). O acceptăm dacă e un număr valid;
+// altfel null → transfer la om (invalid_confidence), cu valoarea primită scrisă în rezumat.
+function toConfidence(raw: unknown): number | null {
+  const n = typeof raw === "string" && raw.trim() !== "" ? Number(raw) : raw;
+  return isValidConfidence(n) ? n : null;
+}
+
 // Clientul a trimis o poză, un fișier sau un mesaj vocal. Botul nu le poate vedea,
 // iar de obicei e chiar captura cerută de noi: o vede un om. Fără apel la Claude (gratuit).
 export function attachmentHandoff(type: string): Extract<Decision, { action: "handoff" }> {
@@ -143,7 +151,7 @@ export function applyGuards(call: ToolCall): Decision {
         summary: h.summary,
         urgent: h.urgent,
         kbIds: h.kb_ids,
-        confidence: h.confidence,
+        confidence: toConfidence(h.confidence),
         alert: h.urgent,
         partialKbIds: [],
       };
@@ -156,10 +164,11 @@ export function applyGuards(call: ToolCall): Decision {
     // Restul (răspunsul la partea fără bani) trece doar dacă se bazează pe intrări reale, care nu sunt „Always”
     // Verificăm doar ID-urile părții de răspuns (partial_kb_ids), nu și pe cele ale părții cu bani
     const partialIds = h.partial_kb_ids ?? [];
+    const hConfidence = toConfidence(h.confidence);
     const restOk =
       !!rest &&
-      isValidConfidence(h.confidence) &&
-      h.confidence >= config.bot.confidenceThreshold &&
+      hConfidence !== null &&
+      hConfidence >= config.bot.confidenceThreshold &&
       partialIds.length > 0 &&
       partialIds.every((id) => kbById.has(id) && !kbById.get(id)!.alwaysHuman);
     const partialText = [restOk ? rest : "", ...fixed].filter(Boolean).join(" ");
@@ -171,28 +180,29 @@ export function applyGuards(call: ToolCall): Decision {
       summary: h.summary,
       urgent: h.urgent,
       kbIds: h.kb_ids,
-      confidence: h.confidence,
+      confidence: hConfidence,
       alert: h.urgent,
       partialKbIds: restOk ? partialIds : [],
     };
   }
 
-  const r = call.input;
-  const toHandoff = (reason: HandoffReason): Decision => ({
+   const r = call.input;
+  const confidence = toConfidence(r.confidence);
+  const toHandoff = (reason: HandoffReason, detail = ""): Decision => ({
     action: "handoff",
     text: HANDOFF_TEXT,
     reason,
-    summary: `Agentul voia să răspundă, dar regula „${reason}” a oprit răspunsul`,
+    summary: `Agentul voia să răspundă, dar regula „${reason}” a oprit răspunsul${detail ? ` (${detail})` : ""}`,
     urgent: false,
     kbIds: r.kb_ids,
-    confidence: r.confidence,
+    confidence,
     alert: false,
     overriddenFrom: "reply_to_customer",
   });
 
   if (!r.message.trim()) return toHandoff("no_answer_in_knowledge_base");
-  if (!isValidConfidence(r.confidence)) return toHandoff("invalid_confidence");
-  if (r.confidence < config.bot.confidenceThreshold) return toHandoff("low_confidence");
+  if (confidence === null) return toHandoff("invalid_confidence", `confidence primit: ${JSON.stringify(r.confidence)}`);
+  if (confidence < config.bot.confidenceThreshold) return toHandoff("low_confidence");
   if (r.message.trim().split(/\s+/).length > MAX_REPLY_WORDS) return toHandoff("reply_too_long");
 
   if (r.kb_ids.some((id) => !kbById.has(id))) return toHandoff("invalid_kb_reference");
@@ -202,7 +212,7 @@ export function applyGuards(call: ToolCall): Decision {
     if (r.kind !== "greeting" && r.kind !== "clarify") return toHandoff("no_answer_in_knowledge_base");
     if (!isSafeSmallTalk(r.message, r.kind)) return toHandoff("small_talk_rule");
   }
-  return { action: "reply", text: r.message.trim(), kbIds: r.kb_ids, confidence: r.confidence };
+  return { action: "reply", text: r.message.trim(), kbIds: r.kb_ids, confidence };
 }
 
 // extra_question e text liber al modelului: îl trimitem doar dacă e o singură
