@@ -3,7 +3,7 @@
 import "./test-env"; // PRIMUL import: setările de test
 import "./test-env-bot-on"; // botul pornit, „mereu noapte”
 import { getFakeNotesForTests, setFakeMessagesForTests, type CrispMessage } from "../src/crisp/api";
-import { decideDraft, getDraftsForTests } from "../src/crisp/drafts";
+import { decideDraft, getDraftsForTests, latestRejectedAt } from "../src/crisp/drafts";
 import { markHumanReplied } from "../src/crisp/chats";
 import { processWebhook } from "../src/crisp/process";
 import { getFakeTelegramEditsForTests, getFakeTelegramForTests } from "../src/telegram";
@@ -89,6 +89,10 @@ async function main() {
   check("draftul reoferit are eticheta în Telegram", getFakeTelegramForTests().at(-1)?.text.includes(`Întrebare respinsă în draftul #${rejectedId}`) === true);
   check("reoferirea NU expiră draftul pentru întrebarea nouă", resp[1]?.status === "pending");
 
+
+    // Bug 5: pentru istoricul reamintirii contează doar respingerile DE DINAINTEA draftului reamintit
+  check("înainte de draftul respins nu e alt respins → fără marcaj în reamintire", (await latestRejectedAt("s-resp", rejectedId)) === null);
+
   // Regula 2: reoferirea respinsă și ea → a treia oară nu mai apare
   await decideDraft(resp[2].id, "rejected", "@ana");
   await decideDraft(resp[1].id, "sent", "@ana");
@@ -96,6 +100,7 @@ async function main() {
   setFakeMessagesForTests("s-resp", [crispMsg(10, "text", "How do I sign out?"), crispMsg(11, "text", "How do I install?"), { ...crispMsg(12, "text", "thanks"), timestamp: Date.now() }]);
   await processWebhook(hook("s-resp", 12, "text", "thanks"));
   check("respinsă de două ori → nu mai e reoferită (un singur draft nou)", getDraftsForTests().filter((d) => d.sessionId === "s-resp").length === 4);
+  check("bug 5: reamintirea ulterioară pune marcajul după respingerile mai vechi", (await latestRejectedAt("s-resp", resp[2].id + 1))?.getTime() === resp[2].createdAt.getTime());
 
     // Bug 4: reamintirea a expirat nevăzută (clientul a mai scris) → se reoferă din nou
   setFakeMessagesForTests("s-exp", [crispMsg(30, "text", "How do I sign out?")]);

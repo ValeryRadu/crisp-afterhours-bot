@@ -87,7 +87,9 @@ async function handleCustomerMessage(ev: CustomerEvent): Promise<void> {
 
   // Draftul B: întrebarea respinsă, separat, cu eticheta ei (o singură reîncercare)
   if (rejected) {
-    const oldTurns = toTurns(messages.filter((m) => m.timestamp <= rejected.createdAt.getTime()));
+        // Bug 5: și aici marcajul după întrebările respinse mai vechi → Claude răspunde doar la cea reamintită
+    const olderRejectedAt = await latestRejectedAt(sessionId, rejected.id);
+    const oldTurns = toTurns(messages.filter((m) => m.timestamp <= rejected.createdAt.getTime()), olderRejectedAt?.getTime());
     const oldQuestion = oldTurns.at(-1);
     if (oldQuestion?.role === "customer") {
       await createDraft(sessionId, fingerprint, oldQuestion.text, await askClaude(oldTurns, sessionId), rejected.id);

@@ -137,11 +137,13 @@ export async function findUnansweredRejected(sessionId: string, lastHumanAt: Dat
 // Bug 4 (19.11): o reoferire „consumă” reîncercarea doar dacă un OM a apăsat pe ea (sent / rejected).
 // Dacă a expirat nevăzută (clientul a mai scris), întrebarea se reoferă din nou.
 
-export async function latestRejectedAt(sessionId: string): Promise<Date | null> {
-  if (!sql) return memDrafts.filter((d) => d.sessionId === sessionId && d.status === "rejected").at(-1)?.createdAt ?? null;
+// beforeDraftId (bug 5): doar drafturile respinse ÎNAINTE de acest draft (pentru istoricul reamintirii).
+export async function latestRejectedAt(sessionId: string, beforeDraftId?: number): Promise<Date | null> {
+  const limit = beforeDraftId ?? Number.MAX_SAFE_INTEGER;
+  if (!sql) return memDrafts.filter((d) => d.sessionId === sessionId && d.status === "rejected" && d.id < limit).at(-1)?.createdAt ?? null;
   const rows = await sql`
     SELECT created_at FROM drafts
-    WHERE session_id = ${sessionId} AND status = 'rejected'
+    WHERE session_id = ${sessionId} AND status = 'rejected' AND id < ${limit}
     ORDER BY id DESC LIMIT 1`;
   return rows[0] ? new Date(rows[0].created_at as string) : null;
 }
