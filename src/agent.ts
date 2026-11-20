@@ -49,6 +49,15 @@ const CONTACTS_TEXT = "You can also email support@loadhunter.io or use the form 
 // Promptul cere maximum 60 de cuvinte la pași; în testul v1 cel mai lung răspuns bun a avut 70.
 // Peste 80 e semn că modelul a ignorat regula, iar într-un text lung se ascunde mai ușor o greșeală.
 const MAX_REPLY_WORDS = 80;
+// Bug 1–2 (20.11): când clientul pune mai multe întrebări, răspunsul acoperă mai multe intrări din bază.
+// Limita crește cu 50 de cuvinte pentru fiecare intrare în plus, dar nu peste 180.
+const EXTRA_WORDS_PER_KB = 50;
+const MAX_REPLY_WORDS_CAP = 180;
+function wordLimit(kbIds: string[]): number {
+  const n = Math.max(new Set(kbIds).size, 1);
+  return Math.min(MAX_REPLY_WORDS + EXTRA_WORDS_PER_KB * (n - 1), MAX_REPLY_WORDS_CAP);
+}
+const wordCount = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
 
 // confidence trebuie să fie un număr între 0 și 1. Un 85 (procente) ar trece altfel de prag.
 function isValidConfidence(c: unknown): c is number {
@@ -170,7 +179,7 @@ export function applyGuards(call: ToolCall): Decision {
       hConfidence !== null &&
       hConfidence >= config.bot.confidenceThreshold &&
       partialIds.length > 0 &&
-      partialIds.every((id) => kbById.has(id) && !kbById.get(id)!.alwaysHuman);
+      partialIds.every((id) => kbById.has(id) && !kbById.get(id)!.alwaysHuman) && wordCount(rest) <= wordLimit(partialIds); // bug 2: prea lung → se scoate doar partea parțială
     const partialText = [restOk ? rest : "", ...fixed].filter(Boolean).join(" ");
     const parts = [partialText, HANDOFF_TEXT, h.offer_contacts ? CONTACTS_TEXT : "", safeExtraQuestion(h.extra_question)];
     return {
@@ -203,8 +212,9 @@ export function applyGuards(call: ToolCall): Decision {
   if (!r.message.trim()) return toHandoff("no_answer_in_knowledge_base");
   if (confidence === null) return toHandoff("invalid_confidence", `confidence primit: ${JSON.stringify(r.confidence)}`);
   if (confidence < config.bot.confidenceThreshold) return toHandoff("low_confidence");
-  if (r.message.trim().split(/\s+/).length > MAX_REPLY_WORDS) return toHandoff("reply_too_long");
-
+  const limit = wordLimit(r.kb_ids);
+  const words = wordCount(r.message);
+  if (words > limit) return toHandoff("reply_too_long", `${words} cuvinte, limita ${limit}`);
   if (r.kb_ids.some((id) => !kbById.has(id))) return toHandoff("invalid_kb_reference");
   if (r.kb_ids.some((id) => kbById.get(id)!.alwaysHuman)) return toHandoff("always_human_entry");
    // Fără ID din bază trec doar: frazele fixe (cuvânt cu cuvânt) și saluturile/clarificările scurte

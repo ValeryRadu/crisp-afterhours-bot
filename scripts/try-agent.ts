@@ -119,7 +119,7 @@ async function main() {
     input: { reason: "money", summary: "s", urgent: false, kb_ids: [], confidence: 0.9, partial_answer: "Pro costs $49." },
   }).text;
   check("partial_answer fără partial_kb_ids → nu se trimite", !noIds.includes("$49"));
-    const usage = (u: Partial<Anthropic.Usage>) =>
+  const usage = (u: Partial<Anthropic.Usage>) =>
     ({ input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, cache_creation: null, ...u }) as Anthropic.Usage;
   const same = (a: number, b: number) => Math.abs(a - b) < 1e-9;
   check("cost: 1M tokeni scriși în cache fără defalcare → nu 0", costOf("claude-sonnet-5-5", usage({ cache_creation_input_tokens: 1_000_000 })) > 0);
@@ -135,6 +135,22 @@ async function main() {
   // Punctul 16: răspuns prea lung
   check("răspuns de 81 de cuvinte → transfer", g(reply(["KB-12"], 0.95, "word ".repeat(81))) === "reply_too_long");
   check("răspuns de 80 de cuvinte → trece", g(reply(["KB-12"], 0.95, "word ".repeat(80))) === "reply");
+    // Bug 1: limita crește cu 50 de cuvinte pentru fiecare intrare în plus, maximum 180
+  check("2 intrări, 130 de cuvinte → trece", g(reply(["KB-12", "KB-02"], 0.95, "word ".repeat(130))) === "reply");
+  check("2 intrări, 131 de cuvinte → transfer", g(reply(["KB-12", "KB-02"], 0.95, "word ".repeat(131))) === "reply_too_long");
+  check("același ID de două ori → limita rămâne 80", g(reply(["KB-12", "KB-12"], 0.95, "word ".repeat(81))) === "reply_too_long");
+  check("4 intrări, 181 de cuvinte → transfer (maximum 180)", g(reply(["KB-12", "KB-02", "KB-03", "KB-04"], 0.95, "word ".repeat(181))) === "reply_too_long");
+  const long81 = reply(["KB-12"], 0.95, "word ".repeat(81));
+  check("transfer pentru lungime → numărul de cuvinte în rezumat", long81.action === "handoff" && long81.summary.includes("81 cuvinte, limita 80"));
+  // Bug 2: aceeași limită pentru partial_answer; prea lung → se scoate doar partea parțială
+  const partial = (text: string) =>
+    applyGuards({
+      name: "handoff_to_human",
+      input: { reason: "money", summary: "s", urgent: false, kb_ids: ["KB-01", "KB-12"], confidence: 0.9, partial_answer: text, partial_kb_ids: ["KB-12"], offer_contacts: true },
+    }).text;
+  check("partial_answer de 80 de cuvinte → se trimite", partial("word ".repeat(80)).startsWith("word"));
+  const tooLong = partial("word ".repeat(81));
+  check("partial_answer de 81 de cuvinte → scos, dar transferul și contactele rămân", !tooLong.includes("word") && tooLong.includes(HANDOFF_TEXT) && tooLong.includes("support@loadhunter.io"));
   
     // Punctul 18: la offensive_or_threat clientul primește doar textul de transfer
   const offensive = applyGuards({
