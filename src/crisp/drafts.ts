@@ -5,7 +5,7 @@ import { config } from "../config";
 import type { Decision } from "../agent";
 
 const sql = config.databaseUrl ? neon(config.databaseUrl) : null;
-export type DraftStatus = "pending" | "sent" | "rejected" | "expired";
+export type DraftStatus = "pending" | "sent" | "rejected" | "expired"  | "edited";
 interface Draft {
   id: number;
   sessionId: string;
@@ -16,6 +16,8 @@ interface Draft {
   telegramMessageId?: number;
   decidedAt?: Date;
   reofferedFrom?: number; // dacă e reoferirea unei întrebări respinse: numărul draftului respins
+  correctedText?: string; // butonul „Corectează”: textul scris de om (așteaptă confirmarea)
+  correctionMessageId?: number; // mesajul din Telegram cu butoanele „Trimite corectura / Anulează”
 }
 const memDrafts: Draft[] = [];
 
@@ -61,7 +63,8 @@ export async function setDraftTelegramMessage(draftId: number, telegramMessageId
 export async function getDraft(draftId: number): Promise<Draft | null> {
   if (!sql) return memDrafts.find((d) => d.id === draftId) ?? null;
   const rows = await sql`
-    SELECT id, session_id, customer_message, decision, status, created_at, telegram_message_id, decided_at, reoffered_from
+    SELECT id, session_id, customer_message, decision, status, created_at, telegram_message_id, decided_at, reoffered_from,
+           corrected_text, correction_message_id
     FROM drafts WHERE id = ${draftId}`;
   const r = rows[0];
   if (!r) return null;
@@ -75,7 +78,42 @@ export async function getDraft(draftId: number): Promise<Draft | null> {
     telegramMessageId: r.telegram_message_id ? Number(r.telegram_message_id) : undefined,
     decidedAt: r.decided_at ? new Date(r.decided_at as string) : undefined,
     reofferedFrom: r.reoffered_from ? Number(r.reoffered_from) : undefined,
+        correctedText: (r.corrected_text as string | null) ?? undefined,
+    correctionMessageId: r.correction_message_id ? Number(r.correction_message_id) : undefined,
   };
+}
+
+
+// Butonul „Corectează”: păstrăm textul omului până apasă „Trimite corectura”.
+// Doar la un draft încă nedecis; o corectură nouă o înlocuiește pe cea veche.
+export async function saveCorrection(draftId: number, text: string, by: string, correctionMessageId: number): Promise<boolean> {
+  if (!sql) {
+    const d = memDrafts.find((x) => x.id === draftId);
+    if (!d || d.status !== "pending") return false;
+    d.correctedText = text;
+    d.correctionMessageId = correctionMessageId;
+    return true;
+  }
+  const rows = await sql`
+    UPDATE drafts SET corrected_text = ${text}, corrected_by = ${by}, correction_message_id = ${correctionMessageId}
+    WHERE id = ${draftId} AND status = 'pending'
+    RETURNING id`;
+  return rows.length > 0;
+}
+
+// „Anulează”: ștergem corectura (doar dacă e tot cea din mesajul apăsat)
+export async function clearCorrection(draftId: number, correctionMessageId: number): Promise<void> {
+  if (!sql) {
+    const d = memDrafts.find((x) => x.id === draftId);
+    if (d && d.status === "pending" && d.correctionMessageId === correctionMessageId) {
+      d.correctedText = undefined;
+      d.correctionMessageId = undefined;
+    }
+    return;
+  }
+  await sql`
+    UPDATE drafts SET corrected_text = NULL, corrected_by = NULL, correction_message_id = NULL
+    WHERE id = ${draftId} AND status = 'pending' AND correction_message_id = ${correctionMessageId}`;
 }
 
 // Decizia omului. Merge DOAR dacă draftul e încă „pending” (apăsare dublă → a doua oară false).
@@ -119,7 +157,7 @@ export async function findUnansweredRejected(sessionId: string, lastHumanAt: Dat
     const d = memDrafts
       .filter((x) => x.sessionId === sessionId && x.status === "rejected" && x.reofferedFrom === undefined)
       .filter((x) => !lastHumanAt || (x.decidedAt ?? new Date(0)) > lastHumanAt)
-      .filter((x) => !memDrafts.some((r) => r.reofferedFrom === x.id && (r.status === "sent" || r.status === "rejected")))
+      .filter((x) => !memDrafts.some((r) => r.reofferedFrom === x.id && (r.status === "sent" || r.status === "rejected" || r.status === "edited")))
       .at(-1);
     return d ? { id: d.id, createdAt: d.createdAt } : null;
   }
@@ -127,7 +165,7 @@ export async function findUnansweredRejected(sessionId: string, lastHumanAt: Dat
     SELECT d.id, d.created_at FROM drafts d
     WHERE d.session_id = ${sessionId} AND d.status = 'rejected' AND d.reoffered_from IS NULL
       AND (${lastHumanAt ? lastHumanAt.toISOString() : null}::timestamptz IS NULL OR d.decided_at > ${lastHumanAt ? lastHumanAt.toISOString() : null}::timestamptz)
-      AND NOT EXISTS (SELECT 1 FROM drafts r WHERE r.reoffered_from = d.id AND r.status IN ('sent', 'rejected'))
+      AND NOT EXISTS (SELECT 1 FROM drafts r WHERE r.reoffered_from = d.id AND r.status IN ('sent', 'rejected', 'edited'))
     ORDER BY d.id DESC LIMIT 1`;
   return rows[0] ? { id: Number(rows[0].id), createdAt: new Date(rows[0].created_at as string) } : null;
 }

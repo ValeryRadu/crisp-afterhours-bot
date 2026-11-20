@@ -46,6 +46,9 @@ CREATE TABLE IF NOT EXISTS drafts (
   decided_at           TIMESTAMPTZ,
   -- 13.11.2026: decizia întreagă a botului, pentru butonul „Trimite” din Telegram
   ALTER TABLE drafts ADD COLUMN IF NOT EXISTS decision JSONB;
+  corrected_text       TEXT,        -- butonul „Corectează”: textul scris de om
+  corrected_by         TEXT,        -- cine a scris corectura
+  correction_message_id BIGINT,     -- mesajul din Telegram cu corectura de confirmat
   reoffered_from       BIGINT,      -- reoferirea întrebării respinse din draftul #N (o singură dată)
   created_at           TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -60,3 +63,10 @@ CREATE INDEX IF NOT EXISTS idx_events_created ON events_log (created_at);
 
 -- 18.11.2026: întrebarea respinsă reoferită separat (varianta 2), o singură dată
 ALTER TABLE drafts ADD COLUMN IF NOT EXISTS reoffered_from BIGINT;
+
+-- 20.11.2026: butonul „Corectează” din Telegram (status nou 'edited' + textul corectat)
+ALTER TABLE drafts DROP CONSTRAINT IF EXISTS drafts_status_check;
+ALTER TABLE drafts ADD CONSTRAINT drafts_status_check CHECK (status IN ('pending', 'sent', 'rejected', 'expired', 'edited'));
+ALTER TABLE drafts ADD COLUMN IF NOT EXISTS corrected_text TEXT;
+ALTER TABLE drafts ADD COLUMN IF NOT EXISTS corrected_by TEXT;
+ALTER TABLE drafts ADD COLUMN IF NOT EXISTS correction_message_id BIGINT;

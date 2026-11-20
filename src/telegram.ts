@@ -24,9 +24,9 @@ async function telegramRequest<T>(method: string, body: unknown): Promise<T> {
   if (!json?.ok) throw new Error(`Telegram ${method} → ${res.status}: ${json?.description ?? "fără detalii"}`);
   return json.result as T;
 }
-
-// Trimite un mesaj în grup; întoarce numărul mesajului (ca să-l putem modifica după apăsarea butonului)
-async function sendToGroup(text: string, buttons: Button[] = []): Promise<number> {
+// Trimite un mesaj în grup; întoarce numărul mesajului (ca să-l putem modifica după apăsarea butonului).
+// forceReply = Telegram îi deschide omului direct câmpul „Reply” la acest mesaj (pentru corectură).
+async function sendToGroup(text: string, buttons: Button[] = [], forceReply = false): Promise<number> {
   if (config.telegram.fake) {
     fakeSent.push({ text, buttons: buttons.map((b) => b.callback_data) });
     return fakeSent.length;
@@ -36,8 +36,14 @@ async function sendToGroup(text: string, buttons: Button[] = []): Promise<number
     text: text.slice(0, 4000), // limita Telegram: 4096 caractere
     disable_web_page_preview: true,
     ...(buttons.length && { reply_markup: { inline_keyboard: [buttons] } }),
+    ...(forceReply && { reply_markup: { force_reply: true, selective: true, input_field_placeholder: "Textul corect pentru client" } }),
   });
   return msg.message_id;
+}
+
+// ID-ul botului = partea dinaintea „:” din token (ca să recunoaștem mesajele lui)
+export function botId(): string {
+  return config.telegram.botToken.split(":")[0];
 }
 
 // Linkul spre conversație în Crisp (pentru omul de gardă)
@@ -64,12 +70,34 @@ export function formatDraftForTelegram(draftId: number, sessionId: string, custo
   ].join("\n");
 }
 
-// Draftul în grupul „Aprobări”, cu cele două butoane. callback_data = „send:12” / „skip:12”
+// Draftul în grupul „Aprobări”, cu cele trei butoane. callback_data = „send:12” / „edit:12” / „skip:12”
 export async function sendDraftToTelegram(draftId: number, sessionId: string, customerMessage: string, decision: Decision, reofferedFrom?: number): Promise<number> {
   return sendToGroup(formatDraftForTelegram(draftId, sessionId, customerMessage, decision, reofferedFrom), [
     { text: "✅ Trimite", callback_data: `send:${draftId}` },
+    { text: "✏️ Corectează", callback_data: `edit:${draftId}` },
     { text: "🚫 Nu răspunde", callback_data: `skip:${draftId}` },
   ]);
+}
+
+
+// Butonul „Corectează”, pasul 1: botul cere textul corect. Omul face Reply la ACEST mesaj.
+// Numărul draftului e în text: după el recunoaștem la ce draft e corectura.
+export const CORRECTION_PROMPT = "✏️ Corectare pentru draftul #";
+export async function askForCorrection(draftId: number, who: string): Promise<number> {
+  return sendToGroup(`${CORRECTION_PROMPT}${draftId} (${who})\nFaceți Reply la ACEST mesaj cu textul corect pentru client.`, [], true);
+}
+
+// Pasul 2: corectura primită, cu butoanele de confirmare. callback_data = „esend:12” / „ecancel:12”
+export async function sendCorrectionPreview(draftId: number, text: string, who: string): Promise<number> {
+  return sendToGroup([`✏️ CORECTURĂ pentru draftul #${draftId} (de ${who})`, "Clientul va primi:", "———", text, "———"].join("\n"), [
+    { text: "✅ Trimite corectura", callback_data: `esend:${draftId}` },
+    { text: "❌ Anulează", callback_data: `ecancel:${draftId}` },
+  ]);
+}
+
+// Mesaj simplu în grup (ex. „draftul a fost deja decis”)
+export async function sendInfoToGroup(text: string): Promise<void> {
+  await sendToGroup(text);
 }
 
 

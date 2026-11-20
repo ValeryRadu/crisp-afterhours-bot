@@ -18,7 +18,7 @@ async function main() {
     body: JSON.stringify({
       url,
       secret_token: config.telegram.webhookSecret, // Telegram o pune în antetul fiecărei cereri
-      allowed_updates: ["callback_query"], // doar apăsările de butoane
+      allowed_updates: ["callback_query", "message"], // butoanele + Reply-ul cu corectura („Corectează”)
     }),
   });
   const json = (await res.json()) as { ok?: boolean; description?: string };

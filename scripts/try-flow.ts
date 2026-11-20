@@ -33,7 +33,7 @@ async function main() {
   check("draftul e salvat", getDraftsForTests().some((d) => d.sessionId === "s-text" && d.decision.action === "reply"));
   const tg = getFakeTelegramForTests()[0];
   check("draftul a ajuns în Telegram", tg?.text.includes("DRAFT #1") && tg.text.includes("How do I sign out"));
-  check("cu butoanele „Trimite” și „Nu răspunde”", tg?.buttons.join(",") === "send:1,skip:1");
+  check("cu butoanele „Trimite” „Corectează” și „Nu răspunde”", tg?.buttons.join(",") === "send:1,edit:1,skip:1");
   check("numărul mesajului din Telegram e ținut minte", getDraftsForTests()[0].telegramMessageId === 1);
 
   // 2. Bani → draft de transfer
