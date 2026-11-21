@@ -13,6 +13,7 @@ import {
   answerButton,
   askForCorrection,
   botId,
+  closeCorrection,
   editGroupMessage,
   formatDraftForTelegram,
   sendCorrectionPreview,
@@ -66,6 +67,13 @@ export async function handleTelegramUpdate(update: TelegramUpdate): Promise<void
     await answerButton(q.id, "Draftul nu există");
     return;
   }
+
+    // 21.11: draftul s-a decis din butoanele lui → corectura în așteptare (dacă e) pierde butoanele
+  const closePendingCorrection = async (line: string) => {
+    if (action !== "esend" && draft.correctionMessageId && draft.correctedText) {
+      await closeCorrection(draftId, draft.correctionMessageId, draft.correctedText, `${line} Corectura nu s-a trimis.`);
+    }
+  };
  
   if (action === "skip") {
     if (!(await decideDraft(draftId, "rejected", who))) {
@@ -85,6 +93,8 @@ export async function handleTelegramUpdate(update: TelegramUpdate): Promise<void
         ? `🚫 Respins de ${who}. Clientul nu a primit nimic. Chatul e marcat „needs-human” în Crisp.`
         : `🚫 Respins de ${who}. Clientul nu a primit nimic. ⚠️ Chatul NU a putut fi marcat în Crisp: verificați-l manual.`,
     );
+
+    await closePendingCorrection(`ℹ️ Draftul a fost respins de ${who} de la butoanele lui.`);
     await answerButton(q.id, "Respins");
     await logEvent({ sessionId: draft.sessionId, type: "draft_decision", message: "rejected", payload: { draftId, by: who } });
     return;
@@ -121,6 +131,7 @@ export async function handleTelegramUpdate(update: TelegramUpdate): Promise<void
   if (humanAt && humanAt > draft.createdAt) {
     if (await decideDraft(draftId, "expired", who)) {
       await finish("⌛ Expirat: între timp a răspuns un om în chat. Nu s-a trimis nimic.");
+      await closePendingCorrection("⌛ Expirat: între timp a răspuns un om în chat.");
       await logEvent({ sessionId: draft.sessionId, type: "draft_decision", message: "expired", payload: { draftId, by: who } });
     }
     await answerButton(q.id, "Expirat: a răspuns deja un om");
@@ -147,6 +158,7 @@ export async function handleTelegramUpdate(update: TelegramUpdate): Promise<void
       }
     } else {
       await finish(`✅ Trimis de ${who}.`);
+      await closePendingCorrection(`ℹ️ Draftul a fost trimis de ${who} de la butoanele lui, fără corectură.`);
     }
     await answerButton(q.id, edited ? "Corectura trimisă" : "Trimis");
     await logEvent({

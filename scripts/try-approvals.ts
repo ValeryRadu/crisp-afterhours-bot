@@ -144,6 +144,22 @@ async function main() {
   await press(`esend:${d10}`, GROUP, (await getDraft(d10))!.correctionMessageId!);
   check("a răspuns un om → corectura nu se trimite, draftul „expired”", getFakeSentToCustomerForTests("s10").length === 0 && (await getDraft(d10))?.status === "expired");
  
+    // 13. 21.11: draftul decis de la butoanele lui → corectura în așteptare pierde butoanele
+  const d11 = await saveDraft("s11", "hi", reply);
+  await replyTo(`✏️ Corectare pentru draftul #${d11} (@ana)`, "Unused correction.");
+  const pending11 = (await getDraft(d11))!.correctionMessageId!;
+  await press(`send:${d11}`);
+  const closed11 = getFakeTelegramEditsForTests().find((e) => e.messageId === pending11);
+  check("„Trimite” la draft → corectura arată „trimis… fără corectură”, clientul primește textul botului", !!closed11 && closed11.text.includes("fără corectură") && getFakeSentToCustomerForTests("s11")[0] === reply.text);
+  const d12 = await saveDraft("s12", "hi", reply);
+  await replyTo(`✏️ Corectare pentru draftul #${d12} (@ana)`, "Unused correction.");
+  const pending12 = (await getDraft(d12))!.correctionMessageId!;
+  await press(`skip:${d12}`);
+  check("„Nu răspunde” la draft → corectura arată „respins”", getFakeTelegramEditsForTests().some((e) => e.messageId === pending12 && e.text.includes("respins")));
+  const d13 = await saveDraft("s13", "hi", reply);
+  await press(`send:${d13}`);
+  check("draft fără corectură → nicio modificare în plus", getFakeTelegramEditsForTests().filter((e) => e.text.includes("Corectura nu s-a trimis")).length === 2);
+
   console.log(failed ? `\n❌ ${failed} verificări au picat` : "\n✅ Toate verificările au trecut");
   process.exit(failed ? 1 : 0);
 }

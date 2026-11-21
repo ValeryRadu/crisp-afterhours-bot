@@ -3,7 +3,7 @@
 import "./test-env"; // PRIMUL import: setările de test
 import "./test-env-bot-on"; // botul pornit, „mereu noapte”
 import { getFakeNotesForTests, setFakeMessagesForTests, type CrispMessage } from "../src/crisp/api";
-import { decideDraft, getDraftsForTests, latestRejectedAt } from "../src/crisp/drafts";
+import { decideDraft, getDraftsForTests, latestRejectedAt, saveCorrection } from "../src/crisp/drafts";
 import { markHumanReplied } from "../src/crisp/chats";
 import { processWebhook } from "../src/crisp/process";
 import { getFakeTelegramEditsForTests, getFakeTelegramForTests } from "../src/telegram";
@@ -72,6 +72,16 @@ async function main() {
   const doi = getDraftsForTests().filter((d) => d.sessionId === "s-doi");
   check("două drafturi în același chat → primul devine „expired”", doi.length === 2 && doi[0].status === "expired" && doi[1].status === "pending");
   check("în Telegram, primul draft arată „Înlocuit de draftul…”", getFakeTelegramEditsForTests().some((e) => e.text.includes(`DRAFT #${doi[0]?.id}`) && e.text.includes("Înlocuit")));
+
+  // 21.11: corectura în așteptare a unui draft care expiră → „⌛ expirat”, fără butoane
+  setFakeMessagesForTests("s-cor", [crispMsg(40, "text", "How do I sign out?")]);
+  await processWebhook(hook("s-cor", 40, "text", "How do I sign out?"));
+  const corDraft = getDraftsForTests().filter((d) => d.sessionId === "s-cor")[0];
+  await saveCorrection(corDraft.id, "My corrected text.", "@ana", 4242);
+  setFakeMessagesForTests("s-cor", [crispMsg(40, "text", "How do I sign out?"), crispMsg(41, "text", "And on Edge?")]);
+  await processWebhook(hook("s-cor", 41, "text", "And on Edge?"));
+  const corEdit = getFakeTelegramEditsForTests().find((e) => e.messageId === 4242);
+  check("draft expirat → corectura lui arată „⌛ Draftul a expirat… Corectura nu s-a trimis”", !!corEdit && corEdit.text.includes("Draftul a expirat") && corEdit.text.includes("My corrected text."));
 
 
     // 7. Varianta 2: întrebarea respinsă și încă fără răspuns → un draft separat, cu etichetă

@@ -95,6 +95,11 @@ export async function sendCorrectionPreview(draftId: number, text: string, who: 
   ]);
 }
 
+// Corectura nu mai poate fi trimisă (draftul a expirat sau a fost decis altfel): rândul cu motivul, fără butoane
+export async function closeCorrection(draftId: number, correctionMessageId: number, correctedText: string, line: string): Promise<void> {
+  await editGroupMessage(correctionMessageId, [`✏️ CORECTURĂ pentru draftul #${draftId}`, "———", correctedText, "———", "", line].join("\n"));
+}
+
 // Mesaj simplu în grup (ex. „draftul a fost deja decis”)
 export async function sendInfoToGroup(text: string): Promise<void> {
   await sendToGroup(text);

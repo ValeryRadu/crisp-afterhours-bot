@@ -7,7 +7,7 @@ import { maskText } from "../mask";
 import { getMessages, sendNote } from "./api";
 import { isLastMessageAfterWait, isOwnMessage, lastHumanReplyAt, markHumanReplied, noteCustomerMessage } from "./chats";
 import { expireOlderDrafts, findUnansweredRejected, formatDraftNote, latestRejectedAt, saveDraft, setDraftTelegramMessage } from "./drafts";
-import { editGroupMessage, sendDraftToTelegram, crispLink } from "../telegram";
+import { editGroupMessage, sendDraftToTelegram, crispLink, closeCorrection } from "../telegram";
 import { checkBudgetWarning, sendAlert } from "../alerts";
 import { checkCanReply } from "./gate";
 import { toTurns } from "./history";
@@ -126,7 +126,12 @@ async function createDraft(sessionId: string, fingerprint: number, question: str
       if (old.telegramMessageId) {
         await editGroupMessage(old.telegramMessageId, `📝 DRAFT #${old.id}\n⌛ Înlocuit de draftul #${draftId}: clientul a mai scris. Nu mai e valabil.`);
       }
+            // 21.11: și corectura în așteptare pierde butoanele
+      if (old.correctionMessageId && old.correctedText) {
+      await closeCorrection(old.id, old.correctionMessageId, old.correctedText, `⌛ Draftul a expirat: clientul a mai scris. Corectura nu s-a trimis. Vedeți draftul #${draftId}.`);
+      }
     }
   }
+  
   await logEvent({ sessionId, type: "draft", message: `#${draftId}`, payload: { fingerprint, draftId, action: decision.action, reofferedFrom } });
 }
