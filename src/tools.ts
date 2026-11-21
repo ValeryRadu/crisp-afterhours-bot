@@ -65,6 +65,8 @@ const kbIds = {
 
 const confidence = {
   type: "number",
+  minimum: 0,
+  maximum: 1,
   description: "From 0 to 1: how sure you are that this is correct and complete. Be honest.",
 } as const;
 

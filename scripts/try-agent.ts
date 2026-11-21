@@ -126,7 +126,9 @@ async function main() {
   check("cost: model cu dată la final → prețul lui (Haiku)", same(costOf("claude-haiku-5-5-20261007", usage({ input_tokens: 1_000_000 })), 0.1));
   check("cost: citire din cache Sonnet → $0.10 per milion", same(costOf("claude-sonnet-5-5", usage({ cache_read_input_tokens: 1_000_000 })), 0.1));
   // Punctul 17: confidence în afara intervalului 0–1
-  check("confidence 85 (procente) → transfer", g(reply(["KB-12"], 85)) === "invalid_confidence");
+  check("confidence 85 (procente) → 0.85, răspunsul trece", g(reply(["KB-12"], 85)) === "reply");
+  check("confidence 50 (procente) → 0.5, sub prag → transfer", g(reply(["KB-12"], 50)) === "low_confidence");
+  check("confidence 150 → transfer", g(reply(["KB-12"], 150)) === "invalid_confidence");
   check("confidence negativă → transfer", g(reply(["KB-12"], -0.5)) === "invalid_confidence");
     // Bug 3: încrederea ca text
   check("confidence „0.92” (text) → acceptată, răspunsul trece", g(reply(["KB-12"], "0.92" as unknown as number)) === "reply");

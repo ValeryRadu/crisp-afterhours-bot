@@ -67,8 +67,10 @@ function isValidConfidence(c: unknown): c is number {
 
 // Bug 3 (19.11): Claude trimite uneori încrederea ca text („0.9”). O acceptăm dacă e un număr valid;
 // altfel null → transfer la om (invalid_confidence), cu valoarea primită scrisă în rezumat.
+// 21.11: Claude scrie rar procente (85 în loc de 0.85) → un număr peste 1 și până la 100 îl împărțim la 100.
 function toConfidence(raw: unknown): number | null {
-  const n = typeof raw === "string" && raw.trim() !== "" ? Number(raw) : raw;
+  let n = typeof raw === "string" && raw.trim() !== "" ? Number(raw) : raw;
+  if (typeof n === "number" && n > 1 && n <= 100) n = n / 100;
   return isValidConfidence(n) ? n : null;
 }
 
