@@ -138,15 +138,17 @@ export async function decideDraft(draftId: number, status: Exclude<DraftStatus, 
 // Întoarce drafturile expirate, ca să le actualizăm mesajele din Telegram.
 // Întoarce și corectura în așteptare (dacă există), ca să-i scoatem butoanele în Telegram
 type ExpiredDraft = { id: number; telegramMessageId?: number; correctionMessageId?: number; correctedText?: string };
-export async function expireOlderDrafts(sessionId: string, newDraftId: number): Promise<ExpiredDraft[]> {
+// keepDraftId (21.11): reamintirea B făcută chiar înaintea lui A nu expiră
+export async function expireOlderDrafts(sessionId: string, newDraftId: number, keepDraftId?: number): Promise<ExpiredDraft[]> {
+  const keep = keepDraftId ?? 0;
   if (!sql) {
-    const old = memDrafts.filter((d) => d.sessionId === sessionId && d.status === "pending" && d.id < newDraftId);
+        const old = memDrafts.filter((d) => d.sessionId === sessionId && d.status === "pending" && d.id < newDraftId && d.id !== keep);
     for (const d of old) d.status = "expired";
     return old.map((d) => ({ id: d.id, telegramMessageId: d.telegramMessageId, correctionMessageId: d.correctionMessageId, correctedText: d.correctedText }));
   }
   const rows = await sql`
     UPDATE drafts SET status = 'expired', decided_by = 'bot', decided_at = now()
-    WHERE session_id = ${sessionId} AND status = 'pending' AND id < ${newDraftId}
+        WHERE session_id = ${sessionId} AND status = 'pending' AND id < ${newDraftId} AND id <> ${keep}
     RETURNING id, telegram_message_id, correction_message_id, corrected_text`;
   return rows.map((r) => ({
     id: Number(r.id),

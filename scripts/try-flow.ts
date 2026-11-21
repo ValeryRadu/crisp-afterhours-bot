@@ -95,22 +95,23 @@ async function main() {
   await processWebhook(hook("s-resp", 11, "text", "How do I install?"));
   const resp = getDraftsForTests().filter((d) => d.sessionId === "s-resp");
   check("respins + mesaj nou → 2 drafturi noi (întrebarea nouă + cea respinsă)", resp.length === 3);
-  check("al doilea draft nou e reoferirea celui respins", resp[2]?.reofferedFrom === rejectedId && resp[1]?.reofferedFrom === undefined);
-  check("draftul reoferit are eticheta în Telegram", getFakeTelegramForTests().at(-1)?.text.includes(`Întrebare respinsă în draftul #${rejectedId}`) === true);
-  check("reoferirea NU expiră draftul pentru întrebarea nouă", resp[1]?.status === "pending");
+   // 21.11: întâi B (reamintirea), apoi A (întrebarea nouă) → omul le trimite în ordinea întrebărilor
+  check("primul draft nou e reamintirea B, apoi A", resp[1]?.reofferedFrom === rejectedId && resp[2]?.reofferedFrom === undefined);
+  check("în Telegram reamintirea B e deasupra lui A, cu eticheta", getFakeTelegramForTests().at(-2)?.text.includes(`Întrebare respinsă în draftul #${rejectedId}`) === true && getFakeTelegramForTests().at(-1)?.text.includes("How do I install?") === true);
+  check("draftul A NU expiră reamintirea B făcută chiar înainte", resp[1]?.status === "pending" && resp[2]?.status === "pending");
 
 
     // Bug 5: pentru istoricul reamintirii contează doar respingerile DE DINAINTEA draftului reamintit
   check("înainte de draftul respins nu e alt respins → fără marcaj în reamintire", (await latestRejectedAt("s-resp", rejectedId)) === null);
 
   // Regula 2: reoferirea respinsă și ea → a treia oară nu mai apare
-  await decideDraft(resp[2].id, "rejected", "@ana");
-  await decideDraft(resp[1].id, "sent", "@ana");
+  await decideDraft(resp[1].id, "rejected", "@ana");
+  await decideDraft(resp[2].id, "sent", "@ana");
   await tick();
   setFakeMessagesForTests("s-resp", [crispMsg(10, "text", "How do I sign out?"), crispMsg(11, "text", "How do I install?"), { ...crispMsg(12, "text", "thanks"), timestamp: Date.now() }]);
   await processWebhook(hook("s-resp", 12, "text", "thanks"));
   check("respinsă de două ori → nu mai e reoferită (un singur draft nou)", getDraftsForTests().filter((d) => d.sessionId === "s-resp").length === 4);
-  check("bug 5: reamintirea ulterioară pune marcajul după respingerile mai vechi", (await latestRejectedAt("s-resp", resp[2].id + 1))?.getTime() === resp[2].createdAt.getTime());
+  check("bug 5: reamintirea ulterioară pune marcajul după respingerile mai vechi", (await latestRejectedAt("s-resp", resp[1].id + 1))?.getTime() === resp[1].createdAt.getTime());
 
     // Bug 4: reamintirea a expirat nevăzută (clientul a mai scris) → se reoferă din nou
   setFakeMessagesForTests("s-exp", [crispMsg(30, "text", "How do I sign out?")]);

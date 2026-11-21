@@ -83,18 +83,22 @@ async function handleCustomerMessage(ev: CustomerEvent): Promise<void> {
     await logEvent({ sessionId, type: "ignored", message: "ultimul mesaj nu mai e al clientului", payload: { fingerprint } });
     return;
   }
-  await createDraft(sessionId, fingerprint, text, await askClaude(turns, sessionId));
-
-  // Draftul B: întrebarea respinsă, separat, cu eticheta ei (o singură reîncercare)
+    // Draftul B ÎNAINTE de A (21.11): în Telegram apare primul, ca omul să-l trimită primul
+  //    și clientul să primească răspunsurile în ordinea în care a întrebat.
+  //    B: întrebarea respinsă, separat, cu eticheta ei (o singură reîncercare)
+  let reofferId: number | undefined;
   if (rejected) {
-        // Bug 5: și aici marcajul după întrebările respinse mai vechi → Claude răspunde doar la cea reamintită
+    // Bug 5: și aici marcajul după întrebările respinse mai vechi → Claude răspunde doar la cea reamintită
     const olderRejectedAt = await latestRejectedAt(sessionId, rejected.id);
     const oldTurns = toTurns(messages.filter((m) => m.timestamp <= rejected.createdAt.getTime()), olderRejectedAt?.getTime());
     const oldQuestion = oldTurns.at(-1);
     if (oldQuestion?.role === "customer") {
-      await createDraft(sessionId, fingerprint, oldQuestion.text, await askClaude(oldTurns, sessionId), rejected.id);
+      reofferId = await createDraft(sessionId, fingerprint, oldQuestion.text, await askClaude(oldTurns, sessionId), rejected.id);
     }
   }
+
+  // Draftul A: întrebarea nouă. Expiră drafturile vechi din chat, dar nu pe B de mai sus.
+  await createDraft(sessionId, fingerprint, text, await askClaude(turns, sessionId), undefined, reofferId);
 }
 
 // Claude + alertele legate de apel
@@ -112,7 +116,7 @@ async function askClaude(turns: ChatTurn[], sessionId: string): Promise<Decision
 //    Riscul D: în Neon și în Telegram NU ajung emailurile/telefoanele clientului (le mascăm).
 //    decision.text NU se mască: e textul exact pentru client (și are support@loadhunter.io).
 //    reofferedFrom: draftul B (întrebarea respinsă reoferită) — primește eticheta și NU expiră alte drafturi.
-async function createDraft(sessionId: string, fingerprint: number, question: string, decision: Decision, reofferedFrom?: number): Promise<void> {
+async function createDraft(sessionId: string, fingerprint: number, question: string, decision: Decision, reofferedFrom?: number, keepDraftId?: number): Promise<number> {
   const safeQuestion = maskText(question);
   const safeDecision: Decision = decision.action === "handoff" ? { ...decision, summary: maskText(decision.summary) } : decision;
   const draftId = await saveDraft(sessionId, safeQuestion, safeDecision, reofferedFrom);
@@ -122,7 +126,7 @@ async function createDraft(sessionId: string, fingerprint: number, question: str
 
   // 6. Riscul A: drafturile vechi din același chat nu mai sunt valabile (cel nou vede tot istoricul)
   if (!reofferedFrom) {
-    for (const old of await expireOlderDrafts(sessionId, draftId)) {
+    for (const old of await expireOlderDrafts(sessionId, draftId, keepDraftId)) {
       if (old.telegramMessageId) {
         await editGroupMessage(old.telegramMessageId, `📝 DRAFT #${old.id}\n⌛ Înlocuit de draftul #${draftId}: clientul a mai scris. Nu mai e valabil.`);
       }
@@ -134,4 +138,5 @@ async function createDraft(sessionId: string, fingerprint: number, question: str
   }
   
   await logEvent({ sessionId, type: "draft", message: `#${draftId}`, payload: { fingerprint, draftId, action: decision.action, reofferedFrom } });
+    return draftId;
 }
