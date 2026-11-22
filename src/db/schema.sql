@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS drafts (
   decided_by           TEXT,        -- cine a apăsat butonul
   decided_at           TIMESTAMPTZ,
   -- 13.11.2026: decizia întreagă a botului, pentru butonul „Trimite” din Telegram
-  ALTER TABLE drafts ADD COLUMN IF NOT EXISTS decision JSONB;
+  decision             JSONB,       -- 13.11.2026: decizia întreagă a botului, pentru butonul „Trimite” din Telegram
   corrected_text       TEXT,        -- butonul „Corectează”: textul scris de om
   corrected_by         TEXT,        -- cine a scris corectura
   correction_message_id BIGINT,     -- mesajul din Telegram cu corectura de confirmat
@@ -86,3 +86,28 @@ CREATE TABLE IF NOT EXISTS kb_entries (
   approved_by  TEXT,                 -- cine a apăsat ✅
   updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+
+-- 22.11.2026: propunerile zilnice pentru bază (🆕 întrebare nouă / ⚠️ actualizare). Nimic nu intră în bază fără ✅.
+CREATE TABLE IF NOT EXISTS kb_proposals (
+  id                   BIGSERIAL PRIMARY KEY,
+  kind                 TEXT NOT NULL CHECK (kind IN ('new', 'update')),
+  kb_id                TEXT CHECK (kb_id ~ '^KB-[0-9]{2,}$'),  -- doar la 'update': intrarea care se schimbă
+  question             TEXT NOT NULL,
+  answer               TEXT NOT NULL,
+  reason               TEXT,          -- de ce propune Claude (pentru omul care apasă ✅ / 🚫)
+  evidence             JSONB,         -- perechile mascate pe care se bazează propunerea
+  status               TEXT NOT NULL DEFAULT 'pending'
+                       CHECK (status IN ('pending', 'approved', 'rejected')),
+  telegram_message_id  BIGINT,
+  decided_by           TEXT,
+  decided_at           TIMESTAMPTZ,
+  created_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK ((kind = 'update') = (kb_id IS NOT NULL))  -- update ⇔ are kb_id
+);
+CREATE INDEX IF NOT EXISTS idx_kb_proposals_status ON kb_proposals (status, created_at);
+
+
+-- 22.11.2026 (pasul 5): tema propunerii noi și intrarea KB rezultată la ✅
+ALTER TABLE kb_proposals ADD COLUMN IF NOT EXISTS topic TEXT;        -- doar la new: tema aleasă de Claude din cele existente
+ALTER TABLE kb_proposals ADD COLUMN IF NOT EXISTS kb_entry_id TEXT;  -- intrarea KB creată / actualizată la ✅

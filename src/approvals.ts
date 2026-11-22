@@ -1,4 +1,4 @@
-
+ 
 // Butoanele din Telegram: omul de gardă hotărăște ce se întâmplă cu draftul.
 // „Trimite” → mesajul ajunge la client în Crisp (+ marcaj „așteaptă om” la transfer).
 // „Corectează” → omul scrie textul corect (Reply), îl vede și apasă „Trimite corectura” sau „Anulează”.
@@ -7,7 +7,8 @@ import { config } from "./config";
 import { markNeedsHuman, sendMessageToCustomer } from "./crisp/api";
 import { lastHumanReplyAt, rememberOwnMessage } from "./crisp/chats";
 import { clearCorrection, decideDraft, getDraft, saveCorrection } from "./crisp/drafts";
-import { decideProposal, getProposal } from "./kb/proposals";
+import { addKbEntry, updateKbAnswer } from "./knowledge";
+import { decideProposal, getProposal, setProposalKbEntry, undoProposalDecision } from "./kb/proposals";
 import { logEvent } from "./log";
 import {
   CORRECTION_PROMPT,
@@ -55,10 +56,10 @@ export async function handleTelegramUpdate(update: TelegramUpdate): Promise<void
   // Doar din grupul nostru „Aprobări”
   if (String(q.message.chat?.id) !== config.telegram.chatId) return;
  
-
-    // 22.11, pasul 4: butoanele propunerilor pentru bază
-  const kb = q.data?.match(/^(kbok|kbno):(\d+)$/);
-  if (kb) return handleProposalButton(q as ButtonPress, kb[1] === "kbok" ? "approved" : "rejected", Number(kb[2]));
+  // 22.11, pasul 4: butoanele propunerilor pentru bază
+  const kb = q.data?.match(/^(kbok|kbhum|kbno):(\d+)$/);
+  if (kb) return handleProposalButton(q as ButtonPress, kb[1] as ProposalAction, Number(kb[2]));
+ 
   const m = q.data?.match(/^(send|skip|edit|esend|ecancel):(\d+)$/);
   if (!m) return;
   const [, action, idText] = m;
@@ -72,7 +73,7 @@ export async function handleTelegramUpdate(update: TelegramUpdate): Promise<void
     await answerButton(q.id, "Draftul nu există");
     return;
   }
-
+ 
     // 21.11: draftul s-a decis din butoanele lui → corectura în așteptare (dacă e) pierde butoanele
   const closePendingCorrection = async (line: string) => {
     if (action !== "esend" && draft.correctionMessageId && draft.correctedText) {
@@ -98,7 +99,7 @@ export async function handleTelegramUpdate(update: TelegramUpdate): Promise<void
         ? `🚫 Respins de ${who}. Clientul nu a primit nimic. Chatul e marcat „needs-human” în Crisp.`
         : `🚫 Respins de ${who}. Clientul nu a primit nimic. ⚠️ Chatul NU a putut fi marcat în Crisp: verificați-l manual.`,
     );
-
+ 
     await closePendingCorrection(`ℹ️ Draftul a fost respins de ${who} de la butoanele lui.`);
     await answerButton(q.id, "Respins");
     await logEvent({ sessionId: draft.sessionId, type: "draft_decision", message: "rejected", payload: { draftId, by: who } });
@@ -212,28 +213,68 @@ async function handleCorrectionText(msg: NonNullable<TelegramUpdate["message"]>)
   }
 }
  
-
-
-// ───────── 22.11, pasul 4: ✅ Aprobă / 🚫 Respinge la propunerile pentru bază ─────────
-// Deocamdată doar marchează propunerea. Scrierea în kb_entries (botul începe s-o folosească) vine la pasul 5.
+// ───────── 22.11, pașii 4–5: ✅ Aprobă / ✅ Mereu la om / 🚫 Respinge la propunerile pentru bază ─────────
+// ✅ → intrarea se scrie în kb_entries și botul o folosește în cel mult un minut (refreshKnowledge).
 type ButtonPress = NonNullable<TelegramUpdate["callback_query"]> & { message: NonNullable<NonNullable<TelegramUpdate["callback_query"]>["message"]> };
-
-async function handleProposalButton(q: ButtonPress, status: "approved" | "rejected", proposalId: number): Promise<void> {
+type ProposalAction = "kbok" | "kbhum" | "kbno";
+ 
+async function handleProposalButton(q: ButtonPress, action: ProposalAction, proposalId: number): Promise<void> {
   const who = whoIs(q.from);
   const proposal = await getProposal(proposalId);
   if (!proposal) {
     await answerButton(q.id, "Propunerea nu există");
     return;
   }
+  // „Mereu la om” are sens doar la o intrare nouă (la update regulile rămân ale intrării de acum)
+  if (action === "kbhum" && proposal.kind !== "new") {
+    await answerButton(q.id, "„Mereu la om” e doar pentru întrebări noi");
+    return;
+  }
+  const status = action === "kbno" ? "rejected" : "approved";
+  // Întâi decizia (o singură dată: apăsarea dublă nu creează două intrări), apoi scrierea în bază
   if (!(await decideProposal(proposalId, status, who))) {
     await answerButton(q.id, "Propunerea a fost deja decisă");
     return;
   }
-  const line =
-    status === "approved"
-      ? `✅ Aprobat de ${who}. (Intră în baza botului după pasul 5.)`
-      : `🚫 Respins de ${who}. Nu se mai propune 30 de zile.`;
-  await editGroupMessage(q.message.message_id, `${q.message.text ?? ""}\n\n${line}`);
-  await answerButton(q.id, status === "approved" ? "Aprobat" : "Respins");
-  await logEvent({ type: "kb_decision", message: status, payload: { proposalId, by: who, kind: proposal.kind, kbId: proposal.kbId ?? null } });
+  const original = q.message.text ?? "";
+ 
+  if (status === "rejected") {
+    await editGroupMessage(q.message.message_id, `${original}\n\n🚫 Respins de ${who}. Nu se mai propune 30 de zile.`);
+    await answerButton(q.id, "Respins");
+    await logEvent({ type: "kb_decision", message: "rejected", payload: { proposalId, by: who, kind: proposal.kind, kbId: proposal.kbId ?? null } });
+    return;
+  }
+ 
+  const source = `propunerea #${proposalId}, aprobată în Telegram`;
+  let kbEntryId: string;
+  try {
+    if (proposal.kind === "update") {
+      await updateKbAnswer(proposal.kbId!, proposal.answer, source, who);
+      kbEntryId = proposal.kbId!;
+    } else {
+      kbEntryId = await addKbEntry(
+        { topic: proposal.topic ?? "features", question: proposal.question, answer: proposal.answer, alwaysHuman: action === "kbhum" },
+        source,
+        who,
+      );
+    }
+  } catch (err) {
+    // Scrierea a eșuat → propunerea revine la „așteaptă”; butoanele rămân, se poate apăsa din nou
+    const msg = err instanceof Error ? err.message : String(err);
+    await undoProposalDecision(proposalId);
+    await sendInfoToGroup(`❌ Propunerea #${proposalId} NU a intrat în bază: ${msg}. Încercați din nou ✅ mai târziu.`);
+    await answerButton(q.id, "Eroare: nu a intrat în bază");
+    await logEvent({ type: "error", message: `kb_apply: ${msg}`, payload: { proposalId } });
+    return;
+  }
+  await setProposalKbEntry(proposalId, kbEntryId);
+  const what = proposal.kind === "update" ? `${kbEntryId} actualizată` : `${kbEntryId} adăugată${action === "kbhum" ? " (mereu la om)" : ""}`;
+  await editGroupMessage(q.message.message_id, `${original}\n\n✅ Aprobat de ${who} → ${what}. Botul o folosește în cel mult un minut.`);
+  await answerButton(q.id, `Aprobat: ${kbEntryId}`);
+  await logEvent({
+    type: "kb_decision",
+    message: "approved",
+    payload: { proposalId, by: who, kind: proposal.kind, kbEntryId, alwaysHuman: action === "kbhum" },
+  });
 }
+ 

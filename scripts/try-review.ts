@@ -54,6 +54,14 @@ async function main() {
   check("întrebarea există deja în bază → aruncat", dropWhy({ ...good, question: kb.question }) === "already_in_kb");
   check("aceeași întrebare de două ori în listă → a doua aruncată", checkProposals([good, { ...good, question: "does the extension work on microsoft EDGE" }], numbered, []).dropped[0]?.why === "duplicate_in_batch");
  
+  // 3b. Tema (pasul 5): doar una dintre cele existente
+  r = checkProposals([{ ...good, topic: "team" }], numbered, []);
+  check("tema existentă (team) → păstrată", r.ok[0]?.topic === "team");
+  r = checkProposals([{ ...good, topic: "pizza" }], numbered, []);
+  check("temă inventată → „features”", r.ok[0]?.topic === "features");
+  r = checkProposals([{ ...good, kind: "update", kb_id: kb.id, question: kb.question, topic: "team" }], numbered, []);
+  check("la update tema nu se ia (rămâne a intrării)", r.ok[0]?.topic === undefined);
+ 
   // 4. Semnalele pentru omul care aprobă
   r = checkProposals([{ ...good, answer: "Yes, it costs $49 per month on Edge too." }], numbered, []);
   check("sume/cifre → semnal numbers_or_money", (r.ok[0].evidence.flags as string[]).includes("numbers_or_money"));

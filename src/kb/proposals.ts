@@ -12,6 +12,7 @@ export type ProposalStatus = "pending" | "approved" | "rejected";
 export interface NewProposal {
   kind: ProposalKind;
   kbId?: string; // doar la update
+  topic?: string; // 22.11 (pasul 5): doar la new — tema aleasă de Claude din cele existente
   question: string;
   answer: string;
   reason: string;
@@ -31,6 +32,7 @@ export interface Proposal extends NewProposal {
   id: number;
   status: ProposalStatus;
   telegramMessageId?: number;
+  kbEntryId?: string; // pasul 5: intrarea KB creată / actualizată la ✅
 }
  
 interface MemProposal extends Proposal {
@@ -61,8 +63,8 @@ export async function saveProposals(list: NewProposal[]): Promise<number[]> {
       continue;
     }
     const rows = await sql`
-      INSERT INTO kb_proposals (kind, kb_id, question, answer, reason, evidence)
-      VALUES (${p.kind}, ${p.kbId ?? null}, ${p.question}, ${p.answer}, ${p.reason}, ${JSON.stringify(p.evidence)})
+      INSERT INTO kb_proposals (kind, kb_id, topic, question, answer, reason, evidence)
+      VALUES (${p.kind}, ${p.kbId ?? null}, ${p.topic ?? null}, ${p.question}, ${p.answer}, ${p.reason}, ${JSON.stringify(p.evidence)})
       RETURNING id`;
     ids.push(Number(rows[0].id));
   }
@@ -96,12 +98,14 @@ const fromRow = (r: Record<string, unknown>): Proposal => ({
   id: Number(r.id),
   kind: r.kind as ProposalKind,
   kbId: (r.kb_id as string | null) ?? undefined,
+  topic: (r.topic as string | null) ?? undefined,
   question: r.question as string,
   answer: r.answer as string,
   reason: (r.reason as string | null) ?? "",
   evidence: (r.evidence as Record<string, unknown> | null) ?? {},
   status: r.status as ProposalStatus,
   telegramMessageId: r.telegram_message_id ? Number(r.telegram_message_id) : undefined,
+  kbEntryId: (r.kb_entry_id as string | null) ?? undefined,
 });
  
 const clientsOf = (p: NewProposal) => Number(p.evidence.clients ?? 0);
@@ -114,7 +118,7 @@ export async function unsentProposals(): Promise<Proposal[]> {
       .sort((a, b) => clientsOf(b) - clientsOf(a) || a.id - b.id);
   }
   const rows = await sql`
-    SELECT id, kind, kb_id, question, answer, reason, evidence, status, telegram_message_id FROM kb_proposals
+    SELECT id, kind, kb_id, topic, question, answer, reason, evidence, status, telegram_message_id, kb_entry_id FROM kb_proposals
     WHERE status = 'pending' AND telegram_message_id IS NULL
     ORDER BY coalesce((evidence->>'clients')::int, 0) DESC, id`;
   return rows.map(fromRow);
@@ -132,7 +136,7 @@ export async function setProposalTelegramMessage(id: number, messageId: number):
 export async function getProposal(id: number): Promise<Proposal | null> {
   if (!sql) return memProposals.find((x) => x.id === id) ?? null;
   const rows = await sql`
-    SELECT id, kind, kb_id, question, answer, reason, evidence, status, telegram_message_id FROM kb_proposals
+    SELECT id, kind, kb_id, topic, question, answer, reason, evidence, status, telegram_message_id, kb_entry_id FROM kb_proposals
     WHERE id = ${id}`;
   return rows.length ? fromRow(rows[0]) : null;
 }
@@ -150,5 +154,27 @@ export async function decideProposal(id: number, status: "approved" | "rejected"
     WHERE id = ${id} AND status = 'pending'
     RETURNING id`;
   return rows.length > 0;
+}
+ 
+// ───────── Pasul 5 ─────────
+ 
+// Scrierea în bază a eșuat după ✅ → propunerea revine la „așteaptă”, ca să poată fi apăsată din nou
+export async function undoProposalDecision(id: number): Promise<void> {
+  if (!sql) {
+    const p = memProposals.find((x) => x.id === id);
+    if (p) Object.assign(p, { status: "pending", decidedBy: undefined, decidedAt: undefined });
+    return;
+  }
+  await sql`UPDATE kb_proposals SET status = 'pending', decided_by = NULL, decided_at = NULL WHERE id = ${id}`;
+}
+ 
+// Ce intrare KB a ieșit din propunere (pentru mesaj și pentru anulare)
+export async function setProposalKbEntry(id: number, kbEntryId: string): Promise<void> {
+  if (!sql) {
+    const p = memProposals.find((x) => x.id === id);
+    if (p) p.kbEntryId = kbEntryId;
+    return;
+  }
+  await sql`UPDATE kb_proposals SET kb_entry_id = ${kbEntryId} WHERE id = ${id}`;
 }
  

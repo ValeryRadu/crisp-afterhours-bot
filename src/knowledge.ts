@@ -131,3 +131,85 @@ export function knowledgeAsText(): string {
     .join("\n\n");
 }
  
+
+// ───────── 22.11, pasul 5: ✅ în Telegram → intrarea în kb_entries ─────────
+
+export const NEW_ENTRY_HANDOFF = "Only in the general cases";
+export const ALWAYS_HUMAN_HANDOFF = "Always — the team decided this topic always goes to a human (approved in Telegram)";
+
+// Temele existente (din fișier + Neon), pentru Claude la propunerile noi
+export function knownTopics(): string[] {
+  return [...new Set(entries.map((e) => e.topic))].sort();
+}
+
+const idNumber = (id: string) => Number(id.slice(3));
+
+// Următorul ID liber: după TOATE ID-urile din fișier (și cele neverificate) și din kb_entries
+async function nextKbId(): Promise<string> {
+  const used = [...raw.map((e) => e.id), ...(await readDbEntries()).map((e) => e.id)];
+  const next = Math.max(0, ...used.map(idNumber)) + 1;
+  return `KB-${String(next).padStart(2, "0")}`;
+}
+
+async function writeDbEntry(row: DbEntry, source: string, approvedBy: string, mode: "insert" | "upsert"): Promise<boolean> {
+  checkEntry(row, "kb_entries (nouă)"); // aceleași reguli ca la pornire: o intrare greșită nu ajunge în bază
+  if (!sql) {
+    const i = memDbEntries.findIndex((e) => e.id === row.id);
+    if (i >= 0 && mode === "insert") return false;
+    if (i >= 0) memDbEntries[i] = row;
+    else memDbEntries.push(row);
+    return true;
+  }
+  if (mode === "insert") {
+    const rows = await sql`
+      INSERT INTO kb_entries (id, topic, question, answer, handoff, always_human, source, approved_by)
+      VALUES (${row.id}, ${row.topic}, ${row.question}, ${row.answer}, ${row.handoff}, ${row.always_human}, ${source}, ${approvedBy})
+      ON CONFLICT (id) DO NOTHING
+      RETURNING id`;
+    return rows.length > 0;
+  }
+  await sql`
+    INSERT INTO kb_entries (id, topic, question, answer, handoff, always_human, source, approved_by)
+    VALUES (${row.id}, ${row.topic}, ${row.question}, ${row.answer}, ${row.handoff}, ${row.always_human}, ${source}, ${approvedBy})
+    ON CONFLICT (id) DO UPDATE SET
+      answer = EXCLUDED.answer, source = EXCLUDED.source, approved_by = EXCLUDED.approved_by, updated_at = now()`;
+  return true;
+}
+
+// Intrare nouă: ID-ul următor; dacă altcineva l-a luat chiar acum, încercăm următorul (de cel mult 3 ori)
+export async function addKbEntry(
+  e: { topic: string; question: string; answer: string; alwaysHuman: boolean },
+  source: string,
+  approvedBy: string,
+): Promise<string> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const id = await nextKbId();
+    const row: DbEntry = {
+      id,
+      topic: e.topic,
+      question: e.question,
+      answer: e.answer,
+      handoff: e.alwaysHuman ? ALWAYS_HUMAN_HANDOFF : NEW_ENTRY_HANDOFF,
+      always_human: e.alwaysHuman,
+    };
+    if (await writeDbEntry(row, source, approvedBy, "insert")) {
+      await refreshKnowledge(true);
+      return id;
+    }
+  }
+  throw new Error("Nu am găsit un ID liber pentru intrarea nouă (încercați din nou)");
+}
+
+// Actualizare: se schimbă DOAR răspunsul; întrebarea, tema și regulile de siguranță rămân ale intrării de acum
+export async function updateKbAnswer(id: string, answer: string, source: string, approvedBy: string): Promise<void> {
+  await refreshKnowledge(true);
+  const current = kbById.get(id);
+  if (!current) throw new Error(`Intrarea ${id} nu mai există în bază`);
+  await writeDbEntry(
+    { id, topic: current.topic, question: current.question, answer, handoff: current.handoff, always_human: current.alwaysHuman },
+    source,
+    approvedBy,
+    "upsert",
+  );
+  await refreshKnowledge(true);
+}

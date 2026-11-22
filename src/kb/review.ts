@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { costOf, InvalidOutputError, type Usage } from "../claude";
 import { config } from "../config";
-import { entries, kbById, knowledgeAsText } from "../knowledge";
+import { entries, kbById, knowledgeAsText, knownTopics } from "../knowledge";
 import type { QaPair } from "./pairs";
 import type { KnownProposal, NewProposal, ProposalKind } from "./proposals";
  
@@ -45,35 +45,40 @@ const instructions = readFileSync(join(__dirname, "..", "prompt", "kb-review.md"
  
 // ───────── Instrumentul ─────────
  
-export const REVIEW_TOOL: Anthropic.Tool = {
-  name: "submit_proposals",
-  description: "Submit today's knowledge base suggestions. An empty list is a valid answer.",
-  input_schema: {
-    type: "object",
-    properties: {
-      proposals: {
-        type: "array",
-        items: {
-          type: "object",
-          properties: {
-            kind: { type: "string", enum: ["new", "update"] },
-            kb_id: { type: "string", description: "Only for update: the entry to change, e.g. KB-43." },
-            question: { type: "string", description: "One short, general question, as a customer would ask it." },
-            answer: { type: "string", description: "The full answer, at most 3 sentences and 80 words." },
-            reason: { type: "string", description: "One short sentence for the person who approves." },
-            pair_ids: { type: "array", items: { type: "string" }, description: "The pairs this is based on, e.g. [\"P3\", \"P7\"]." },
+// Instrumentul se construiește la fiecare apel: lista de teme vine din baza de acum (fișier + Neon)
+export function reviewTool(): Anthropic.Tool {
+  return {
+    name: "submit_proposals",
+    description: "Submit today's knowledge base suggestions. An empty list is a valid answer.",
+    input_schema: {
+      type: "object",
+      properties: {
+        proposals: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              kind: { type: "string", enum: ["new", "update"] },
+              kb_id: { type: "string", description: "Only for update: the entry to change, e.g. KB-43." },
+              topic: { type: "string", enum: knownTopics(), description: "Only for new: the closest existing topic." },
+              question: { type: "string", description: "One short, general question, as a customer would ask it." },
+              answer: { type: "string", description: "The full answer, at most 3 sentences and 80 words." },
+              reason: { type: "string", description: "One short sentence for the person who approves." },
+              pair_ids: { type: "array", items: { type: "string" }, description: "The pairs this is based on, e.g. [\"P3\", \"P7\"]." },
+            },
+            required: ["kind", "question", "answer", "reason", "pair_ids"],
           },
-          required: ["kind", "question", "answer", "reason", "pair_ids"],
         },
       },
+      required: ["proposals"],
     },
-    required: ["proposals"],
-  },
-};
+  };
+}
  
 export interface RawProposal {
   kind?: unknown;
   kb_id?: unknown;
+  topic?: unknown;
   question?: unknown;
   answer?: unknown;
   reason?: unknown;
@@ -115,6 +120,9 @@ export function checkProposals(
     if (!p || typeof p !== "object") { drop("not_an_object"); continue; }
     const kind = p.kind as ProposalKind;
     const kbId = str(p.kb_id) || undefined;
+    // Tema (doar la new): doar una dintre cele existente; altfel cea mai apropiată nu o ghicim — „features”, omul vede tema în mesaj
+    const topics = knownTopics();
+    const topic = kind === "new" ? (topics.includes(str(p.topic)) ? str(p.topic) : topics.includes("features") ? "features" : topics[0]) : undefined;
     const question = str(p.question);
     const answer = str(p.answer);
     const reason = str(p.reason);
@@ -140,7 +148,7 @@ export function checkProposals(
     const flags: string[] = [];
     if (MONEY_OR_NUMBERS.test(answer)) flags.push("numbers_or_money");
     if (kind === "update" && kbById.get(kbId!)?.alwaysHuman) flags.push("always_human_entry");
-    ok.push({ kind, kbId, question, answer, reason, clients, evidence: { clients, flags, pairs } });
+    ok.push({ kind, kbId, topic, question, answer, reason, clients, evidence: { clients, flags, pairs } });
   }
  
   // Întâi cele întrebate de mai mulți clienți. Peste limita de siguranță, restul se aruncă (cu motiv).
@@ -184,7 +192,7 @@ export async function reviewPairs(pairs: QaPair[], known: KnownProposal[]): Prom
       model: config.claude.model,
       max_tokens: 8000,
       system: instructions,
-      tools: [REVIEW_TOOL],
+      tools: [reviewTool()],
       tool_choice: { type: "auto", disable_parallel_tool_use: true },
       messages: [{ role: "user", content: userText }],
     });
@@ -213,7 +221,7 @@ function fakeReview(numbered: Map<string, QaPair>): RawProposal[] {
   return [...numbered].map(([id, p]) =>
     p.source === "correction" && p.kbIds?.[0]
       ? { kind: "update", kb_id: p.kbIds[0], question: p.question, answer: p.answer, reason: "fake: correction", pair_ids: [id] }
-      : { kind: "new", question: p.question, answer: p.answer, reason: "fake: new question", pair_ids: [id] },
+      : { kind: "new", topic: "features", question: p.question, answer: p.answer, reason: "fake: new question", pair_ids: [id] },
   );
 }
  

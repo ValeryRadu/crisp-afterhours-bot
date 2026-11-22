@@ -167,6 +167,7 @@ export function formatProposalForTelegram(p: Proposal, oldAnswer?: string): stri
   return [
     head,
     ...flags.map((f) => FLAG_TEXT[f] ?? `⚠️ ${f}`),
+    ...(p.kind === "new" && p.topic ? [`Temă: ${p.topic}`] : []),
     `Întrebare: ${p.question}`,
     ...(p.kind === "update" ? [`Acum în bază (${p.kbId}):`, "———", oldAnswer ?? "(intrarea nu mai există)", "———", "Propus:"] : ["Răspuns propus:"]),
     "———",
@@ -180,10 +181,12 @@ export function formatProposalForTelegram(p: Proposal, oldAnswer?: string): stri
   ].join("\n");
 }
 
-// Propunerea în grupul „Aprobări”, cu butoanele. callback_data = „kbok:12” / „kbno:12”
+// Propunerea în grupul „Aprobări”, cu butoanele. callback_data = „kbok:12” / „kbhum:12” / „kbno:12”.
+// „Mereu la om” doar la new: la update regulile de siguranță rămân ale intrării de acum.
 export async function sendProposalToTelegram(p: Proposal, oldAnswer?: string): Promise<number> {
   return sendToGroup(formatProposalForTelegram(p, oldAnswer), [
     { text: "✅ Aprobă", callback_data: `kbok:${p.id}` },
+    ...(p.kind === "new" ? [{ text: "✅ Mereu la om", callback_data: `kbhum:${p.id}` }] : []),
     { text: "🚫 Respinge", callback_data: `kbno:${p.id}` },
   ]);
 }

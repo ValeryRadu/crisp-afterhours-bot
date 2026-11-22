@@ -9,7 +9,7 @@ You get:
 
 # The two kinds of suggestions
 
-1. `new`: the customer asked a general question about LoadHunter that no entry answers, and the support person answered it.
+1. `new`: the customer asked a general question about LoadHunter that no entry answers, and the support person answered it. Choose the closest existing `topic`.
 2. `update`: the support person's answer contradicts an entry or adds an important general detail to it. Give the entry's `kb_id` and the full new answer (the whole entry text, not only the change). For a `correction` pair, suggest an update only if the support person changed the answer because the entry is wrong or incomplete, not only because of style or wording.
 
 # Rules
