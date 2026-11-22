@@ -28,6 +28,7 @@ export interface LogEntry {
 
 const sql = config.databaseUrl ? neon(config.databaseUrl) : null;
 const memCosts: { at: Date; usd: number }[] = []; // fără bază (teste): costurile se țin în memorie
+const memEvents: { sessionId?: string; type: EventType; at: Date }[] = []; // fără bază (teste): ce s-a întâmplat
 
 export async function logEvent(entry: LogEntry): Promise<void> {
   const message = entry.message ? maskText(entry.message) : null;
@@ -35,6 +36,7 @@ export async function logEvent(entry: LogEntry): Promise<void> {
 
   if (!sql) {
     if (entry.costUsd) memCosts.push({ at: new Date(), usd: entry.costUsd });
+    memEvents.push({ sessionId: entry.sessionId, type: entry.type, at: new Date() });
     // Un singur rând pe eveniment, ca să se citească ușor în terminal
     console.log(`  [jurnal: ${entry.type}]`, message ?? "", payload ? JSON.stringify(payload).slice(0, 160) : "");
     return;
@@ -57,4 +59,14 @@ export async function spentUsdSince(since: Date): Promise<number> {
     SELECT coalesce(sum(cost_usd), 0)::float AS usd FROM events_log
     WHERE created_at >= ${since.toISOString()}`;
   return Number(rows[0]?.usd ?? 0);
+}
+
+
+// 22.11: chaturile în care a avut loc un eveniment de la `since` încoace (ex. a scris un om din suport)
+export async function sessionsWithEventSince(type: EventType, since: Date): Promise<string[]> {
+  if (!sql) return [...new Set(memEvents.filter((e) => e.type === type && e.at >= since && e.sessionId).map((e) => e.sessionId!))];
+  const rows = await sql`
+    SELECT DISTINCT session_id FROM events_log
+    WHERE event_type = ${type} AND created_at >= ${since.toISOString()} AND session_id IS NOT NULL`;
+  return rows.map((r) => r.session_id as string);
 }

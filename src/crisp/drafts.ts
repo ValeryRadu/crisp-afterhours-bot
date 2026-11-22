@@ -194,3 +194,29 @@ export async function latestRejectedAt(sessionId: string, beforeDraftId?: number
     ORDER BY id DESC LIMIT 1`;
   return rows[0] ? new Date(rows[0].created_at as string) : null;
 }
+
+
+// 22.11: drafturile corectate de om (✏️) de la `since` încoace — pentru propunerile de bază
+export interface EditedDraft {
+  id: number;
+  sessionId: string;
+  question: string; // deja mascată (așa se salvează draftul)
+  botText: string;
+  correctedText: string;
+  kbIds: string[];
+}
+export async function editedDraftsSince(since: Date): Promise<EditedDraft[]> {
+  if (!sql) {
+    return memDrafts
+      .filter((d) => d.status === "edited" && (d.decidedAt ?? new Date(0)) >= since && d.correctedText)
+      .map((d) => ({ id: d.id, sessionId: d.sessionId, question: d.customerMessage, botText: d.decision.text, correctedText: d.correctedText!, kbIds: d.decision.kbIds ?? [] }));
+  }
+  const rows = await sql`
+    SELECT id, session_id, customer_message, decision, corrected_text FROM drafts
+    WHERE status = 'edited' AND decided_at >= ${since.toISOString()} AND corrected_text IS NOT NULL
+    ORDER BY id`;
+  return rows.map((r) => {
+    const decision = r.decision as Decision;
+    return { id: Number(r.id), sessionId: r.session_id as string, question: r.customer_message as string, botText: decision.text, correctedText: r.corrected_text as string, kbIds: decision.kbIds ?? [] };
+  });
+}
