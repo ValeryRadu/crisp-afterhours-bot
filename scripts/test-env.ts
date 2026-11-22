@@ -16,3 +16,4 @@ process.env.TELEGRAM_FAKE = "true"; // testele nu trimit nimic în Telegram
 process.env.TELEGRAM_CHAT_ID = "-100123"; // grupul „Aprobări” din teste
 process.env.TELEGRAM_BOT_TOKEN = "777:test"; // botul din teste are ID-ul 777 (pentru Reply-ul cu corectura)
 process.env.TELEGRAM_WEBHOOK_SECRET = "y".repeat(40);
+process.env.CRON_SECRET = "z".repeat(40); // cheia rulării zilnice în teste

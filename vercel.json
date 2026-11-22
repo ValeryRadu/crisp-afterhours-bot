@@ -3,9 +3,26 @@
     "fra1"
   ],
   "functions": {
-    "api/**/*.ts": {
+    "api/crisp-webhook.ts": {
       "includeFiles": "src/prompt/**",
       "maxDuration": 60
+    },
+    "api/telegram-webhook.ts": {
+      "includeFiles": "src/prompt/**",
+      "maxDuration": 60
+    },
+    "api/health.ts": {
+      "maxDuration": 60
+    },
+    "api/kb-review.ts": {
+      "includeFiles": "src/prompt/**",
+      "maxDuration": 300
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/kb-review",
+      "schedule": "0 7 * * *"
+    }
+  ]
 }

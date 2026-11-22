@@ -46,7 +46,11 @@ if (crispWebhookSecret && crispWebhookSecret.length < 32) {
   throw new Error("CRISP_WEBHOOK_SECRET trebuie să aibă cel puțin 32 de caractere");
 }
 
-
+// 22.11: cheia rulării zilnice (Vercel o trimite singur: Authorization: Bearer CRON_SECRET)
+const cronSecret = process.env.CRON_SECRET?.trim() ?? "";
+if (cronSecret && cronSecret.length < 32) {
+  throw new Error("CRON_SECRET trebuie să aibă cel puțin 32 de caractere");
+}
 
 export const config = {
   claude: {
@@ -98,6 +102,9 @@ export const config = {
     // true = nu trimitem nimic în Telegram (teste)
     fake: bool("TELEGRAM_FAKE", false),
   },
+
+   // Gol = adresa /api/kb-review refuză orice cerere
+  cronSecret,
 
   databaseUrl: process.env.DATABASE_URL?.trim() || null,
 } as const;

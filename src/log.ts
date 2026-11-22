@@ -15,7 +15,8 @@ export type EventType =
   | "draft_decision" // omul a apăsat un buton: trimis / respins / expirat
   | "alert" // alertă trimisă în Telegram (message = tipul ei)
   | "error" // eroare tehnică
-  | "budget"; // evenimente legate de credite
+  | "budget" // evenimente legate de credite
+  | "kb_scan"; // 22.11: rularea zilnică „întrebările noi pentru bază” a reușit
 
 export interface LogEntry {
   sessionId?: string;
@@ -28,7 +29,7 @@ export interface LogEntry {
 
 const sql = config.databaseUrl ? neon(config.databaseUrl) : null;
 const memCosts: { at: Date; usd: number }[] = []; // fără bază (teste): costurile se țin în memorie
-const memEvents: { sessionId?: string; type: EventType; at: Date }[] = []; // fără bază (teste): ce s-a întâmplat
+const memEvents: { sessionId?: string; type: EventType; at: Date; message?: string; payload?: Record<string, unknown> }[] = []; // fără bază (teste): ce s-a întâmplat
 
 export async function logEvent(entry: LogEntry): Promise<void> {
   const message = entry.message ? maskText(entry.message) : null;
@@ -36,7 +37,7 @@ export async function logEvent(entry: LogEntry): Promise<void> {
 
   if (!sql) {
     if (entry.costUsd) memCosts.push({ at: new Date(), usd: entry.costUsd });
-    memEvents.push({ sessionId: entry.sessionId, type: entry.type, at: new Date() });
+        memEvents.push({ sessionId: entry.sessionId, type: entry.type, at: new Date(), message: message ?? undefined, payload: payload ?? undefined });
     // Un singur rând pe eveniment, ca să se citească ușor în terminal
     console.log(`  [jurnal: ${entry.type}]`, message ?? "", payload ? JSON.stringify(payload).slice(0, 160) : "");
     return;
@@ -69,4 +70,18 @@ export async function sessionsWithEventSince(type: EventType, since: Date): Prom
     SELECT DISTINCT session_id FROM events_log
     WHERE event_type = ${type} AND created_at >= ${since.toISOString()} AND session_id IS NOT NULL`;
   return rows.map((r) => r.session_id as string);
+}
+
+
+// 22.11: ultimul eveniment de acest tip (ex. ultima rulare zilnică reușită), sau null
+export async function lastEvent(type: EventType): Promise<{ at: Date; payload: Record<string, unknown> | null } | null> {
+  if (!sql) {
+    const e = memEvents.filter((x) => x.type === type).at(-1);
+    return e ? { at: e.at, payload: e.payload ?? null } : null;
+  }
+  const rows = await sql`
+    SELECT created_at, payload FROM events_log
+    WHERE event_type = ${type} ORDER BY created_at DESC LIMIT 1`;
+  if (!rows.length) return null;
+  return { at: new Date(rows[0].created_at as string), payload: (rows[0].payload as Record<string, unknown> | null) ?? null };
 }

@@ -23,8 +23,8 @@
     "try:pairs": "tsx scripts/try-pairs.ts",
     "try:knowledge": "tsx scripts/try-knowledge.ts",
     "try:review": "tsx scripts/try-review.ts",
-    "try:knowledge": "tsx scripts/try-knowledge.ts",
-    "try:pairs": "tsx scripts/try-pairs.ts"
+    "try:daily": "tsx scripts/try-daily.ts"
+    
   },
   "repository": {
     "type": "git",
