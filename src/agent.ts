@@ -4,7 +4,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { askClaude, InvalidOutputError, type ChatTurn, type ToolCall, type Usage } from "./claude";
 import { config } from "./config";
-import { entries } from "./knowledge";
+import { kbById, refreshKnowledge } from "./knowledge";
 import { logEvent } from "./log";
 import { AI_INTRO, HANDOFF_TEXT } from "./prompt";
 import { MODEL_HANDOFF_REASONS, type HandoffReason } from "./tools";
@@ -30,7 +30,7 @@ export type Decision =
             partialKbIds?: string[]; // ID-urile părții de răspuns care a ajuns efectiv la client
     };
 
-const kbById = new Map(entries.map((e) => [e.id, e]));
+
 
 // Răspunsurile fixe din instrucțiuni, permise fără ID din bază
 const STANDARD_PHRASES = [
@@ -90,6 +90,7 @@ export function attachmentHandoff(type: string): Extract<Decision, { action: "ha
 }
 
 export async function decide(turns: ChatTurn[], sessionId?: string): Promise<Decision> {
+  await refreshKnowledge(); // 22.11: intrările aprobate din Neon (cel mult o dată pe minut)
   
   const lastCustomer = turns.filter((t) => t.role === "customer").at(-1)?.text ?? "";
 

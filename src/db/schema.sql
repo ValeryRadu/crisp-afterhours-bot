@@ -70,3 +70,19 @@ ALTER TABLE drafts ADD CONSTRAINT drafts_status_check CHECK (status IN ('pending
 ALTER TABLE drafts ADD COLUMN IF NOT EXISTS corrected_text TEXT;
 ALTER TABLE drafts ADD COLUMN IF NOT EXISTS corrected_by TEXT;
 ALTER TABLE drafts ADD COLUMN IF NOT EXISTS correction_message_id BIGINT;
+
+
+
+-- 22.11.2026: intrările bazei de cunoștințe aprobate din Telegram (noi sau actualizate).
+-- Botul folosește fișierul knowledge_base_en.json + acest tabel; la același ID câștigă tabelul.
+CREATE TABLE IF NOT EXISTS kb_entries (
+  id           TEXT PRIMARY KEY CHECK (id ~ '^KB-[0-9]{2,}$'),
+  topic        TEXT NOT NULL,
+  question     TEXT NOT NULL,
+  answer       TEXT NOT NULL,
+  handoff      TEXT NOT NULL,
+  always_human BOOLEAN NOT NULL,
+  source       TEXT,                 -- de unde vine (ex. „propunerea #12, corectura din draftul #40”)
+  approved_by  TEXT,                 -- cine a apăsat ✅
+  updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
