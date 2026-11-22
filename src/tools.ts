@@ -65,9 +65,7 @@ const kbIds = {
 
 const confidence = {
   type: "number",
-  minimum: 0,
-  maximum: 1,
-  description: "From 0 to 1: how sure you are that this is correct and complete. Be honest.",
+  description: "A number from 0 to 1 (for example 0.85, not 85): how sure you are that this is correct and complete. Be honest.",
 } as const;
 
 export const TOOLS: Anthropic.Tool[] = [
