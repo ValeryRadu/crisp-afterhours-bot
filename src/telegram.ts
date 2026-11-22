@@ -2,6 +2,7 @@
 // TELEGRAM_FAKE=true (în teste): nu se trimite nimic, mesajele se țin în memorie.
 import type { Decision } from "./agent";
 import { config } from "./config";
+import type { Proposal } from "./kb/proposals";
 
 const fakeSent: { text: string; buttons: string[] }[] = [];
 const fakeEdits: { messageId: number; text: string }[] = [];
@@ -133,3 +134,56 @@ export async function sendAlertToGroup(text: string): Promise<void> {
 }
 
 
+
+// ───────── 22.11, pasul 4: propunerile pentru baza de cunoștințe ─────────
+
+const SHOWN_PAIRS = 3; // din dovadă arătăm cel mult 3 perechi
+const short = (t: string, max: number) => (t.length > max ? `${t.slice(0, max)}…` : t);
+
+// Semnalele puse de cod (review.ts) → rânduri de avertizare pentru omul care aprobă
+const FLAG_TEXT: Record<string, string> = {
+  numbers_or_money: "⚠️ Conține cifre sau sume — verificați cu proprietarul înainte de ✅",
+  always_human_entry: "⚠️ Intrare „mereu la om” (bani, securitate etc.) — atenție la schimbare",
+};
+
+type EvidencePair = { source?: string; sessionId?: string; question?: string; answer?: string; draftId?: number };
+
+// Textul mesajului. oldAnswer = textul de acum al intrării (doar la update), ca omul să compare.
+export function formatProposalForTelegram(p: Proposal, oldAnswer?: string): string {
+  const clients = Number(p.evidence.clients ?? 0);
+  const flags = Array.isArray(p.evidence.flags) ? (p.evidence.flags as string[]) : [];
+  const pairs = Array.isArray(p.evidence.pairs) ? (p.evidence.pairs as EvidencePair[]) : [];
+  const head =
+    p.kind === "new"
+      ? `📚 PROPUNERE #${p.id} · 🆕 întrebare nouă · ${clients} ${clients === 1 ? "client" : "clienți"}`
+      : `📚 PROPUNERE #${p.id} · ⚠️ actualizare ${p.kbId} · ${clients} ${clients === 1 ? "client" : "clienți"}`;
+  const evidence = pairs.slice(0, SHOWN_PAIRS).map((x) =>
+    [
+      `• Clientul: ${short(x.question ?? "", 300)}`,
+      `  Omul${x.source === "correction" ? ` (corectură ✏️, draftul #${x.draftId})` : ""}: ${short(x.answer ?? "", 300)}`,
+      ...(x.sessionId ? [`  ${crispLink(x.sessionId)}`] : []),
+    ].join("\n"),
+  );
+  return [
+    head,
+    ...flags.map((f) => FLAG_TEXT[f] ?? `⚠️ ${f}`),
+    `Întrebare: ${p.question}`,
+    ...(p.kind === "update" ? [`Acum în bază (${p.kbId}):`, "———", oldAnswer ?? "(intrarea nu mai există)", "———", "Propus:"] : ["Răspuns propus:"]),
+    "———",
+    p.answer,
+    "———",
+    `Motiv: ${p.reason}`,
+    "",
+    `Dovada (${pairs.length}):`,
+    ...evidence,
+    ...(pairs.length > SHOWN_PAIRS ? [`… și încă ${pairs.length - SHOWN_PAIRS}`] : []),
+  ].join("\n");
+}
+
+// Propunerea în grupul „Aprobări”, cu butoanele. callback_data = „kbok:12” / „kbno:12”
+export async function sendProposalToTelegram(p: Proposal, oldAnswer?: string): Promise<number> {
+  return sendToGroup(formatProposalForTelegram(p, oldAnswer), [
+    { text: "✅ Aprobă", callback_data: `kbok:${p.id}` },
+    { text: "🚫 Respinge", callback_data: `kbno:${p.id}` },
+  ]);
+}

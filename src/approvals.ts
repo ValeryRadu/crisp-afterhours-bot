@@ -7,6 +7,7 @@ import { config } from "./config";
 import { markNeedsHuman, sendMessageToCustomer } from "./crisp/api";
 import { lastHumanReplyAt, rememberOwnMessage } from "./crisp/chats";
 import { clearCorrection, decideDraft, getDraft, saveCorrection } from "./crisp/drafts";
+import { decideProposal, getProposal } from "./kb/proposals";
 import { logEvent } from "./log";
 import {
   CORRECTION_PROMPT,
@@ -54,6 +55,10 @@ export async function handleTelegramUpdate(update: TelegramUpdate): Promise<void
   // Doar din grupul nostru „Aprobări”
   if (String(q.message.chat?.id) !== config.telegram.chatId) return;
  
+
+    // 22.11, pasul 4: butoanele propunerilor pentru bază
+  const kb = q.data?.match(/^(kbok|kbno):(\d+)$/);
+  if (kb) return handleProposalButton(q as ButtonPress, kb[1] === "kbok" ? "approved" : "rejected", Number(kb[2]));
   const m = q.data?.match(/^(send|skip|edit|esend|ecancel):(\d+)$/);
   if (!m) return;
   const [, action, idText] = m;
@@ -207,3 +212,28 @@ async function handleCorrectionText(msg: NonNullable<TelegramUpdate["message"]>)
   }
 }
  
+
+
+// ───────── 22.11, pasul 4: ✅ Aprobă / 🚫 Respinge la propunerile pentru bază ─────────
+// Deocamdată doar marchează propunerea. Scrierea în kb_entries (botul începe s-o folosească) vine la pasul 5.
+type ButtonPress = NonNullable<TelegramUpdate["callback_query"]> & { message: NonNullable<NonNullable<TelegramUpdate["callback_query"]>["message"]> };
+
+async function handleProposalButton(q: ButtonPress, status: "approved" | "rejected", proposalId: number): Promise<void> {
+  const who = whoIs(q.from);
+  const proposal = await getProposal(proposalId);
+  if (!proposal) {
+    await answerButton(q.id, "Propunerea nu există");
+    return;
+  }
+  if (!(await decideProposal(proposalId, status, who))) {
+    await answerButton(q.id, "Propunerea a fost deja decisă");
+    return;
+  }
+  const line =
+    status === "approved"
+      ? `✅ Aprobat de ${who}. (Intră în baza botului după pasul 5.)`
+      : `🚫 Respins de ${who}. Nu se mai propune 30 de zile.`;
+  await editGroupMessage(q.message.message_id, `${q.message.text ?? ""}\n\n${line}`);
+  await answerButton(q.id, status === "approved" ? "Aprobat" : "Respins");
+  await logEvent({ type: "kb_decision", message: status, payload: { proposalId, by: who, kind: proposal.kind, kbId: proposal.kbId ?? null } });
+}

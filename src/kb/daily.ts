@@ -4,6 +4,7 @@ import { sendAlert } from "../alerts";
 import { config } from "../config";
 import { refreshKnowledge } from "../knowledge";
 import { lastEvent, logEvent, spentUsdSince } from "../log";
+import { sendPendingProposals } from "./notify";
 import { collectPairs } from "./pairs";
 import { knownProposals, saveProposals } from "./proposals";
 import { reviewPairs } from "./review";
@@ -13,7 +14,7 @@ export const MAX_DAYS_BACK = 3; // după o pauză lungă nu citim săptămâni �
  
 export type DailyResult =
   | { status: "skipped"; reason: "monthly_budget" | "already_ran_today" }
-  | { status: "done"; since: string; pairs: number; saved: number; dropped: number; costUsd: number }
+  | { status: "done"; since: string; pairs: number; saved: number; dropped: number; costUsd: number; sentToTelegram: number; waiting: number }
   | { status: "error"; error: string };
  
 // Data calendaristică în fusul suportului (ex. „2026-11-22”), ca „azi” să fie ziua din Moldova, nu din UTC
@@ -49,6 +50,9 @@ export async function runDailyReview(now: Date = new Date()): Promise<DailyResul
     const review = await reviewPairs(pairs, known);
     const ids = await saveProposals(review.proposals);
  
+    // 4b. Pasul 4: în Telegram (cele noi + cele rămase de ieri), cel mult 10. Erorile de aici nu strică rularea.
+    const telegram = await sendPendingProposals();
+ 
     // 5. Jurnalul: rularea reușită (costul intră în buget; `until` = de unde pornește rularea următoare)
     await logEvent({
       type: "kb_scan",
@@ -60,12 +64,23 @@ export async function runDailyReview(now: Date = new Date()): Promise<DailyResul
         pairsFound: pairs.length,
         pairsSent: review.pairsSent,
         proposalIds: ids,
+        sentToTelegram: telegram.sent,
+        waiting: telegram.waiting,
         dropped: review.dropped.map((d) => ({ why: d.why, question: typeof d.proposal.question === "string" ? d.proposal.question : null })),
         model: review.model,
         usage: review.usage,
       },
     });
-    return { status: "done", since: since.toISOString(), pairs: review.pairsSent, saved: ids.length, dropped: review.dropped.length, costUsd: review.usage.costUsd };
+    return {
+      status: "done",
+      since: since.toISOString(),
+      pairs: review.pairsSent,
+      saved: ids.length,
+      dropped: review.dropped.length,
+      costUsd: review.usage.costUsd,
+      sentToTelegram: telegram.sent,
+      waiting: telegram.waiting,
+    };
   } catch (err) {
     // Rularea NU se marchează reușită → mâine se iau și perechile de azi
     const error = err instanceof Error ? err.message : String(err);

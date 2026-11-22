@@ -16,7 +16,8 @@ export type EventType =
   | "alert" // alertă trimisă în Telegram (message = tipul ei)
   | "error" // eroare tehnică
   | "budget" // evenimente legate de credite
-  | "kb_scan"; // 22.11: rularea zilnică „întrebările noi pentru bază” a reușit
+  | "kb_scan" // 22.11: rularea zilnică „întrebările noi pentru bază” a reușit
+  | "kb_decision"; // 22.11: ✅ / 🚫 la o propunere pentru bază (message = approved / rejected)
 
 export interface LogEntry {
   sessionId?: string;
