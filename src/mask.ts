@@ -7,11 +7,16 @@ const CARD = /\b(?:\d[ -]?){13,19}\b/g;
 // Telefoane: 7+ cifre, cu +, spații, liniuțe, puncte sau paranteze între ele
 const PHONE = /(?<![\w])\+?\(?\d[\d\s().-]{6,}\d(?![\w])/g;
 
+// 22.11: adresele companiei nu sunt date personale → rămân (ex. support@loadhunter.io în răspunsul omului)
+const COMPANY_DOMAINS = ["loadhunter.io", "loadhunt.ai"];
+const isCompany = (domain: string) =>
+  COMPANY_DOMAINS.some((d) => domain.toLowerCase() === d || domain.toLowerCase().endsWith(`.${d}`));
+
 export function maskText(text: string): string {
   return text
     .replace(EMAIL, (m) => {
       const [user, domain] = m.split("@");
-      return `${user[0]}***@${domain}`;
+      return isCompany(domain) ? m : `${user[0]}***@${domain}`;
     })
     .replace(CARD, "[card ascuns]")
     .replace(PHONE, (m) => {

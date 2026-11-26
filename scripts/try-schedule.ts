@@ -7,7 +7,7 @@ import { isLastMessageAfterWait, markHumanReplied, rememberCustomerMessageForTes
 import { offHoursStart } from "../src/schedule";
 import { logEvent } from "../src/log";
 import { setFakeAvailabilityForTests } from "../src/crisp/api";
-
+ 
 let failed = 0;
 function check(name: string, ok: boolean) {
   if (!ok) failed++;
@@ -15,7 +15,7 @@ function check(name: string, ok: boolean) {
 }
 // Ora Moldovei → moment exact. Iarna Moldova e UTC+2, vara UTC+3.
 const md = (iso: string, offset: "+02:00" | "+03:00") => new Date(`${iso}${offset}`);
-
+ 
 // Program obișnuit (joi, 12 noiembrie 2026, iarnă)
 check("joi 13:59 → suportul NU lucrează (botul răspunde)", !isSupportWorking(md("2026-11-12T13:59", "+02:00")));
 check("joi 14:00 → suportul lucrează (botul tace)", isSupportWorking(md("2026-11-12T14:00", "+02:00")));
@@ -42,7 +42,7 @@ check("an cu 5 luni în mai (2027): Memorial = 31.05", usHolidays(2027).has("05-
 const throws = (f: () => unknown) => { try { f(); return false; } catch { return true; } };
 check("„Mon-Fri=22:00-14:00” → eroare", throws(() => parseHours("Mon-Fri=22:00-14:00")));
 check("„Luni=14:00-22:00” → eroare", throws(() => parseHours("Luni=14:00-22:00")));
-
+ 
 async function gateChecks() {
   const night = md("2026-11-12T23:00", "+02:00");
   const day = md("2026-11-12T15:00", "+02:00");
@@ -51,21 +51,24 @@ async function gateChecks() {
   const r2 = await checkCanReply("s-gol", day, true);
   check("ziua, suportul lucrează → botul tace (support_hours)", !r2.ok && r2.reason === "support_hours");
   check("noaptea, botul pornit → poate răspunde", (await checkCanReply("s-gol", night, true)).ok);
-
+ 
   // 3. Cineva din suport e online în Crisp
   setFakeAvailabilityForTests("online");
-  const r3 = await checkCanReply("s-gol", night, true);
-  check("noaptea, dar un om e online în Crisp → botul tace (operator_online)", !r3.ok && r3.reason === "operator_online");
+  check("noaptea, un om e online în Crisp → botul lucrează oricum (implicit, din 26.11)", (await checkCanReply("s-gol", night, true)).ok);
+  const rDay = await checkCanReply("s-gol", day, true);
+  check("ziua, un om e online → botul tace (support_hours)", !rDay.ok && rDay.reason === "support_hours");
+  const r3 = await checkCanReply("s-gol", night, true, true);
+  check("cu RESPECT_OPERATOR_ONLINE=true: om online → botul tace (operator_online)", !r3.ok && r3.reason === "operator_online");
   setFakeAvailabilityForTests("away");
-  check("noaptea, omul e „away” → botul poate răspunde", (await checkCanReply("s-gol", night, true)).ok);
+  check("cu RESPECT_OPERATOR_ONLINE=true: omul e „away” → botul poate răspunde", (await checkCanReply("s-gol", night, true, true)).ok);
   setFakeAvailabilityForTests("offline");
-
+ 
   // Când începe „noaptea asta”
   check("joi 23:00 → noaptea a început joi 22:00", offHoursStart(night)?.getTime() === md("2026-11-12T22:00", "+02:00").getTime());
   const sat = md("2026-11-14T10:00", "+02:00");
   check("sâmbătă 10:00 → noaptea a început vineri 22:00", offHoursStart(sat)?.getTime() === md("2026-11-13T22:00", "+02:00").getTime());
   check("ziua, în program → nu e noapte (null)", offHoursStart(day) === null);
-
+ 
   // 4. A scris un om în noaptea asta?
   await markHumanReplied("s-zi", md("2026-11-12T15:00", "+02:00"));
   check("omul a scris ziua (15:00), clientul la 23:00 → botul poate răspunde", (await checkCanReply("s-zi", night, true)).ok);
@@ -77,7 +80,7 @@ async function gateChecks() {
   check("weekend: omul a scris sâmbătă 09:00, clientul la 10:00 → botul tace", !r5.ok && r5.reason === "human_replied");
   await markHumanReplied("s-vineri", md("2026-11-13T21:00", "+02:00"));
   check("weekend: omul a scris vineri 21:00 (program), clientul sâmbătă → botul poate răspunde", (await checkCanReply("s-vineri", sat, true)).ok);
-
+ 
   // 5. Anti-spam (limita din teste: MAX_MESSAGES_PER_HOUR_PER_CHAT=10)
   for (let i = 0; i < 10; i++) rememberCustomerMessageForTests("s-spam", md("2026-11-12T22:50", "+02:00"));
   check("10 mesaje într-o oră → botul încă răspunde", (await checkCanReply("s-spam", night, true)).ok);
@@ -85,7 +88,7 @@ async function gateChecks() {
   const r6 = await checkCanReply("s-spam", night, true);
   check("al 11-lea mesaj în aceeași oră → botul tace (too_many_messages)", !r6.ok && r6.reason === "too_many_messages");
   check("peste două ore, mesajele vechi nu mai contează", (await checkCanReply("s-spam", md("2026-11-13T01:00", "+02:00"), true)).ok);
-
+ 
   // 6. Bugetul lunar (în teste: MONTHLY_BUDGET_USD=1).
   // Costurile se scriu cu data de azi, deci verificăm azi la 01:00 UTC (03:00–04:00 în Moldova: mereu în afara programului)
   const t = new Date();
@@ -95,7 +98,7 @@ async function gateChecks() {
   await logEvent({ sessionId: "s-cost", type: "reply", costUsd: 0.5 });
   const r7 = await checkCanReply("s-buget", t, true);
   check("cheltuit $1.10 din $1 → botul tace (monthly_budget)", !r7.ok && r7.reason === "monthly_budget");
-
+ 
   // Mesaje pe bucăți → un singur draft (în teste așteptăm 50 ms, nu 10 secunde)
   setLatestCustomerForTests("s-bucati", 1); // "hi"
   const first = isLastMessageAfterWait("s-bucati", 1, 50); // primul mesaj începe să aștepte
@@ -103,7 +106,7 @@ async function gateChecks() {
   check("„hi”, apoi încă un mesaj → primul se oprește", (await first) === false);
   check("ultimul mesaj → merge mai departe (un singur draft)", await isLastMessageAfterWait("s-bucati", 2, 50));
 }
-
+ 
 gateChecks().then(() => {
   console.log(failed ? `\n❌ ${failed} verificări au picat` : "\n✅ Toate verificările au trecut");
   process.exit(failed ? 1 : 0);

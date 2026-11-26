@@ -33,9 +33,10 @@ async function main() {
   check("mesajele la rând se unesc într-o pereche", p.length === 1 && p[0].question.includes("second mailbox") && p[0].answer.includes("Add mailbox"));
  
   // 3. Două întrebări cu răspunsurile lor → două perechi
-  p = await pairsFromConversation("s3", [client("How do I sign out of my account?"), human("Click your avatar, then Sign out."), client("And how do I delete my account?"), human("Please write to support@loadhunter.io and we will do it.")], since);
+  p = await pairsFromConversation("s3", [client("How do I sign out of my account?"), human("Click your avatar, then Sign out."), client("And how do I delete my account?"),human("Please write to support@loadhunter.io from john.doe@gmail.com and we will do it.")], since);
   check("două schimburi → două perechi", p.length === 2);
-  check("emailurile se maschează și în răspuns", !p[1].answer.includes("support@loadhunter.io"));
+  check("emailul clientului se maschează și în răspuns", !p[1].answer.includes("john.doe@gmail.com"));
+  check("emailul companiei rămâne", p[1].answer.includes("support@loadhunter.io"));
  
   // 4. Ce se sare
   p = await pairsFromConversation("s4", [client("hi"), human("Hello! How can I help you?")], since);
