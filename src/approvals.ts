@@ -20,6 +20,9 @@ import {
   formatDraftForTelegram,
   sendCorrectionPreview,
   sendInfoToGroup,
+  withLine,
+  type TgEntity,
+  type TgMessage,
 } from "./telegram";
  
 // Corectura trebuie să încapă într-un mesaj obișnuit de chat
@@ -33,7 +36,8 @@ export interface TelegramUpdate {
     id: string;
     data?: string;
     from?: TelegramUser;
-    message?: { message_id: number; text?: string; chat?: { id: number } };
+    // entities = formatarea mesajului (citatele); le trimitem înapoi la editare, ca să nu dispară
+    message?: { message_id: number; text?: string; entities?: TgEntity[]; chat?: { id: number } };
   };
   // Un mesaj scris în grup (îl folosim doar pentru Reply-ul cu corectura)
   message?: {
@@ -65,8 +69,8 @@ export async function handleTelegramUpdate(update: TelegramUpdate): Promise<void
   const [, action, idText] = m;
   const draftId = Number(idText);
   const who = whoIs(q.from);
-  const original = q.message.text ?? "";
-  const finish = (line: string) => editGroupMessage(q.message!.message_id, `${original}\n\n${line}`);
+  const original: TgMessage = { text: q.message.text ?? "", entities: q.message.entities ?? [] };
+  const finish = (line: string) => editGroupMessage(q.message!.message_id, withLine(original, line));
  
   const draft = await getDraft(draftId);
   if (!draft) {
@@ -160,7 +164,7 @@ export async function handleTelegramUpdate(update: TelegramUpdate): Promise<void
       // Mesajul cu draftul original: scoatem butoanele, ca să nu mai fie apăsate
       if (draft.telegramMessageId) {
         const draftText = formatDraftForTelegram(draft.id, draft.sessionId, draft.customerMessage, draft.decision, draft.reofferedFrom);
-        await editGroupMessage(draft.telegramMessageId, `${draftText}\n\n✏️ Corectat de ${who}: clientul a primit corectura (mai jos).`);
+        await editGroupMessage(draft.telegramMessageId, withLine(draftText, `✏️ Corectat de ${who}: clientul a primit corectura (mai jos).`));
       }
     } else {
       await finish(`✅ Trimis de ${who}.`);
@@ -236,10 +240,10 @@ async function handleProposalButton(q: ButtonPress, action: ProposalAction, prop
     await answerButton(q.id, "Propunerea a fost deja decisă");
     return;
   }
-  const original = q.message.text ?? "";
+  const original: TgMessage = { text: q.message.text ?? "", entities: q.message.entities ?? [] };
  
   if (status === "rejected") {
-    await editGroupMessage(q.message.message_id, `${original}\n\n🚫 Respins de ${who}. Nu se mai propune 30 de zile.`);
+    await editGroupMessage(q.message.message_id, withLine(original, `🚫 Respins de ${who}. Nu se mai propune 30 de zile.`));
     await answerButton(q.id, "Respins");
     await logEvent({ type: "kb_decision", message: "rejected", payload: { proposalId, by: who, kind: proposal.kind, kbId: proposal.kbId ?? null } });
     return;
@@ -269,7 +273,7 @@ async function handleProposalButton(q: ButtonPress, action: ProposalAction, prop
   }
   await setProposalKbEntry(proposalId, kbEntryId);
   const what = proposal.kind === "update" ? `${kbEntryId} actualizată` : `${kbEntryId} adăugată${action === "kbhum" ? " (mereu la om)" : ""}`;
-  await editGroupMessage(q.message.message_id, `${original}\n\n✅ Aprobat de ${who} → ${what}. Botul o folosește în cel mult un minut.`);
+  await editGroupMessage(q.message.message_id, withLine(original, `✅ Aprobat de ${who} → ${what}. Botul o folosește în cel mult un minut.`));
   await answerButton(q.id, `Aprobat: ${kbEntryId}`);
   await logEvent({
     type: "kb_decision",

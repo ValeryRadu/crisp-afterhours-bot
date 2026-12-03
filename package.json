@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
-    "test": "npm run typecheck && npm run test:mask && npm run try:agent && npm run try:webhook && npm run try:endpoint && npm run try:schedule && npm run try:history && npm run try:draft && npm run try:flow && npm run try:approvals && npm run try:alerts && npm run try:knowledge && npm run try:pairs && npm run try:review && npm run try:daily && npm run try:kb-telegram",
+    "test": "npm run typecheck && npm run test:mask && npm run try:agent && npm run try:webhook && npm run try:endpoint && npm run try:schedule && npm run try:history && npm run try:draft && npm run try:flow && npm run try:approvals && npm run try:alerts && npm run try:knowledge && npm run try:pairs && npm run try:review && npm run try:daily && npm run try:kb-telegram && npm run try:telegram-format",
     "test:mask": "tsx scripts/test-mask.ts",
     "show:prompt": "tsx scripts/show-prompt.ts",
     "try:agent": "tsx scripts/try-agent.ts",
@@ -26,7 +26,8 @@
     "try:knowledge": "tsx scripts/try-knowledge.ts",
     "try:review": "tsx scripts/try-review.ts",
     "try:daily": "tsx scripts/try-daily.ts",
-    "try:kb-telegram": "tsx scripts/try-kb-telegram.ts"
+    "try:kb-telegram": "tsx scripts/try-kb-telegram.ts",
+    "try:telegram-format": "tsx scripts/try-telegram-format.ts"
   },
   "repository": {
     "type": "git",
