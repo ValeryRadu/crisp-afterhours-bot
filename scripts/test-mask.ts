@@ -8,6 +8,12 @@ const cases: [string, (out: string) => boolean][] = [
   ["card 4111 1111 1111 1111", (o) => o.includes("[card ascuns]")],
   ["Load #48213 pays $2,450", (o) => o === "Load #48213 pays $2,450"],
   ["Pickup 10/11/2026 at 9:30", (o) => o === "Pickup 10/11/2026 at 9:30"],
+  // 22.11: emailurile companiei rămân, cele care doar seamănă — nu
+  ["Write to support@loadhunter.io", (o) => o === "Write to support@loadhunter.io"],
+  ["ana@team.loadhunt.ai", (o) => o === "ana@team.loadhunt.ai"],
+  ["fake@loadhunter.io.ru", (o) => !o.includes("fake@")],
+  ["john@myloadhunter.io", (o) => !o.includes("john@")],
+
 ];
 
 let failed = 0;

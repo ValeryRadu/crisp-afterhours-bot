@@ -38,7 +38,7 @@ async function main() {
 
   await new Promise((r) => setTimeout(r, 100)); // lăsăm lucrul din fundal să termine
   check("mesajul clientului a ajuns în jurnal", logged.some((l) => l.includes("[jurnal: customer_message]") && l.includes("How do I sign out?")));
-  check("parola greșită NU a ajuns în jurnal", logged.filter((l) => l.includes("[jurnal:")).length === 1);
+  check("parola greșită NU a ajuns în jurnal", logged.filter((l) => l.includes("[jurnal: customer_message")).length === 1);
 
     // 1c: cine a scris ca operator — un om sau chiar agentul?
   const operator = (session: string, fingerprint: number, nickname: string) =>

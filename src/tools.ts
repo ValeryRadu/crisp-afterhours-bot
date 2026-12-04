@@ -26,6 +26,7 @@ export const CODE_HANDOFF_REASONS = [
   "small_talk_rule", // salut sau întrebare de clarificare care nu respectă limitele (lungime, cifre, „?”)
   "invalid_confidence", // confidence nu e un număr între 0 și 1 (de ex. 85 în loc de 0.85)
   "reply_too_long", // răspunsul are peste MAX_REPLY_WORDS cuvinte
+  "attachment", // clientul a trimis o poză, un fișier sau un mesaj vocal: botul nu le vede
 ] as const;
 
 export type HandoffReason =
@@ -64,7 +65,7 @@ const kbIds = {
 
 const confidence = {
   type: "number",
-  description: "From 0 to 1: how sure you are that this is correct and complete. Be honest.",
+  description: "A number from 0 to 1 (for example 0.85, not 85): how sure you are that this is correct and complete. Be honest.",
 } as const;
 
 export const TOOLS: Anthropic.Tool[] = [

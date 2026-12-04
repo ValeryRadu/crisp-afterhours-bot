@@ -4,7 +4,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { askClaude, InvalidOutputError, type ChatTurn, type ToolCall, type Usage } from "./claude";
 import { config } from "./config";
-import { entries } from "./knowledge";
+import { kbById, refreshKnowledge } from "./knowledge";
 import { logEvent } from "./log";
 import { AI_INTRO, HANDOFF_TEXT } from "./prompt";
 import { MODEL_HANDOFF_REASONS, type HandoffReason } from "./tools";
@@ -30,7 +30,7 @@ export type Decision =
             partialKbIds?: string[]; // ID-urile părții de răspuns care a ajuns efectiv la client
     };
 
-const kbById = new Map(entries.map((e) => [e.id, e]));
+
 
 // Răspunsurile fixe din instrucțiuni, permise fără ID din bază
 const STANDARD_PHRASES = [
@@ -49,13 +49,48 @@ const CONTACTS_TEXT = "You can also email support@loadhunter.io or use the form 
 // Promptul cere maximum 60 de cuvinte la pași; în testul v1 cel mai lung răspuns bun a avut 70.
 // Peste 80 e semn că modelul a ignorat regula, iar într-un text lung se ascunde mai ușor o greșeală.
 const MAX_REPLY_WORDS = 80;
+// Bug 1–2 (20.11): când clientul pune mai multe întrebări, răspunsul acoperă mai multe intrări din bază.
+// Limita crește cu 50 de cuvinte pentru fiecare intrare în plus, dar nu peste 180.
+const EXTRA_WORDS_PER_KB = 50;
+const MAX_REPLY_WORDS_CAP = 180;
+function wordLimit(kbIds: string[]): number {
+  const n = Math.max(new Set(kbIds).size, 1);
+  return Math.min(MAX_REPLY_WORDS + EXTRA_WORDS_PER_KB * (n - 1), MAX_REPLY_WORDS_CAP);
+}
+const wordCount = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
 
 // confidence trebuie să fie un număr între 0 și 1. Un 85 (procente) ar trece altfel de prag.
 function isValidConfidence(c: unknown): c is number {
   return typeof c === "number" && Number.isFinite(c) && c >= 0 && c <= 1;
 }
 
+
+// Bug 3 (19.11): Claude trimite uneori încrederea ca text („0.9”). O acceptăm dacă e un număr valid;
+// altfel null → transfer la om (invalid_confidence), cu valoarea primită scrisă în rezumat.
+// 21.11: Claude scrie rar procente (85 în loc de 0.85) → un număr peste 1 și până la 100 îl împărțim la 100.
+function toConfidence(raw: unknown): number | null {
+  let n = typeof raw === "string" && raw.trim() !== "" ? Number(raw) : raw;
+  if (typeof n === "number" && n > 1 && n <= 100) n = n / 100;
+  return isValidConfidence(n) ? n : null;
+}
+
+// Clientul a trimis o poză, un fișier sau un mesaj vocal. Botul nu le poate vedea,
+// iar de obicei e chiar captura cerută de noi: o vede un om. Fără apel la Claude (gratuit).
+export function attachmentHandoff(type: string): Extract<Decision, { action: "handoff" }> {
+  return {
+    action: "handoff",
+    text: HANDOFF_TEXT,
+    reason: "attachment",
+    summary: `The customer sent an attachment (${type}); the bot cannot see it`,
+    urgent: false,
+    kbIds: [],
+    confidence: null,
+    alert: false,
+  };
+}
+
 export async function decide(turns: ChatTurn[], sessionId?: string): Promise<Decision> {
+  await refreshKnowledge(); // 22.11: intrările aprobate din Neon (cel mult o dată pe minut)
   
   const lastCustomer = turns.filter((t) => t.role === "customer").at(-1)?.text ?? "";
 
@@ -96,6 +131,7 @@ export async function decide(turns: ChatTurn[], sessionId?: string): Promise<Dec
     type: decision.action,
     message: lastCustomer.slice(0, config.bot.maxMessageChars),
     confidence: decision.confidence ?? undefined,
+    costUsd: usage?.costUsd, // pentru limita de buget (coloana cost_usd)
     payload: {
       sent: decision.text,
       kbIds: decision.kbIds,
@@ -127,7 +163,7 @@ export function applyGuards(call: ToolCall): Decision {
         summary: h.summary,
         urgent: h.urgent,
         kbIds: h.kb_ids,
-        confidence: h.confidence,
+        confidence: toConfidence(h.confidence),
         alert: h.urgent,
         partialKbIds: [],
       };
@@ -140,12 +176,13 @@ export function applyGuards(call: ToolCall): Decision {
     // Restul (răspunsul la partea fără bani) trece doar dacă se bazează pe intrări reale, care nu sunt „Always”
     // Verificăm doar ID-urile părții de răspuns (partial_kb_ids), nu și pe cele ale părții cu bani
     const partialIds = h.partial_kb_ids ?? [];
+    const hConfidence = toConfidence(h.confidence);
     const restOk =
       !!rest &&
-      isValidConfidence(h.confidence) &&
-      h.confidence >= config.bot.confidenceThreshold &&
+      hConfidence !== null &&
+      hConfidence >= config.bot.confidenceThreshold &&
       partialIds.length > 0 &&
-      partialIds.every((id) => kbById.has(id) && !kbById.get(id)!.alwaysHuman);
+      partialIds.every((id) => kbById.has(id) && !kbById.get(id)!.alwaysHuman) && wordCount(rest) <= wordLimit(partialIds); // bug 2: prea lung → se scoate doar partea parțială
     const partialText = [restOk ? rest : "", ...fixed].filter(Boolean).join(" ");
     const parts = [partialText, HANDOFF_TEXT, h.offer_contacts ? CONTACTS_TEXT : "", safeExtraQuestion(h.extra_question)];
     return {
@@ -155,30 +192,32 @@ export function applyGuards(call: ToolCall): Decision {
       summary: h.summary,
       urgent: h.urgent,
       kbIds: h.kb_ids,
-      confidence: h.confidence,
+      confidence: hConfidence,
       alert: h.urgent,
       partialKbIds: restOk ? partialIds : [],
     };
   }
 
-  const r = call.input;
-  const toHandoff = (reason: HandoffReason): Decision => ({
+   const r = call.input;
+  const confidence = toConfidence(r.confidence);
+  const toHandoff = (reason: HandoffReason, detail = ""): Decision => ({
     action: "handoff",
     text: HANDOFF_TEXT,
     reason,
-    summary: `Agentul voia să răspundă, dar regula „${reason}” a oprit răspunsul`,
+    summary: `Agentul voia să răspundă, dar regula „${reason}” a oprit răspunsul${detail ? ` (${detail})` : ""}`,
     urgent: false,
     kbIds: r.kb_ids,
-    confidence: r.confidence,
+    confidence,
     alert: false,
     overriddenFrom: "reply_to_customer",
   });
 
   if (!r.message.trim()) return toHandoff("no_answer_in_knowledge_base");
-  if (!isValidConfidence(r.confidence)) return toHandoff("invalid_confidence");
-  if (r.confidence < config.bot.confidenceThreshold) return toHandoff("low_confidence");
-  if (r.message.trim().split(/\s+/).length > MAX_REPLY_WORDS) return toHandoff("reply_too_long");
-
+  if (confidence === null) return toHandoff("invalid_confidence", `confidence primit: ${JSON.stringify(r.confidence)}`);
+  if (confidence < config.bot.confidenceThreshold) return toHandoff("low_confidence");
+  const limit = wordLimit(r.kb_ids);
+  const words = wordCount(r.message);
+  if (words > limit) return toHandoff("reply_too_long", `${words} cuvinte, limita ${limit}`);
   if (r.kb_ids.some((id) => !kbById.has(id))) return toHandoff("invalid_kb_reference");
   if (r.kb_ids.some((id) => kbById.get(id)!.alwaysHuman)) return toHandoff("always_human_entry");
    // Fără ID din bază trec doar: frazele fixe (cuvânt cu cuvânt) și saluturile/clarificările scurte
@@ -186,7 +225,7 @@ export function applyGuards(call: ToolCall): Decision {
     if (r.kind !== "greeting" && r.kind !== "clarify") return toHandoff("no_answer_in_knowledge_base");
     if (!isSafeSmallTalk(r.message, r.kind)) return toHandoff("small_talk_rule");
   }
-  return { action: "reply", text: r.message.trim(), kbIds: r.kb_ids, confidence: r.confidence };
+  return { action: "reply", text: r.message.trim(), kbIds: r.kb_ids, confidence };
 }
 
 // extra_question e text liber al modelului: îl trimitem doar dacă e o singură

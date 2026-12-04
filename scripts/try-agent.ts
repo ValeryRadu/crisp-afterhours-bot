@@ -1,7 +1,8 @@
 // Încearcă agentul pe câteva conversații și pe regulile de siguranță.
 // Rulează cu: npm run try:agent   (merge și fără cheie, cu CLAUDE_FAKE=true)
+import "./test-env"; // PRIMUL import: testele nu scriu în baza reală
 import Anthropic from "@anthropic-ai/sdk";
-import { applyGuards, classifyError, decide } from "../src/agent";
+import { applyGuards, attachmentHandoff, classifyError, decide } from "../src/agent";
 import { costOf, toClaudeMessages } from "../src/claude";
 import { config } from "../src/config";
 import { entries } from "../src/knowledge";
@@ -118,18 +119,40 @@ async function main() {
     input: { reason: "money", summary: "s", urgent: false, kb_ids: [], confidence: 0.9, partial_answer: "Pro costs $49." },
   }).text;
   check("partial_answer fără partial_kb_ids → nu se trimite", !noIds.includes("$49"));
-    const usage = (u: Partial<Anthropic.Usage>) =>
+  const usage = (u: Partial<Anthropic.Usage>) =>
     ({ input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, cache_creation: null, ...u }) as Anthropic.Usage;
   const same = (a: number, b: number) => Math.abs(a - b) < 1e-9;
   check("cost: 1M tokeni scriși în cache fără defalcare → nu 0", costOf("claude-sonnet-5-5", usage({ cache_creation_input_tokens: 1_000_000 })) > 0);
   check("cost: model cu dată la final → prețul lui (Haiku)", same(costOf("claude-haiku-5-5-20261007", usage({ input_tokens: 1_000_000 })), 0.1));
   check("cost: citire din cache Sonnet → $0.10 per milion", same(costOf("claude-sonnet-5-5", usage({ cache_read_input_tokens: 1_000_000 })), 0.1));
   // Punctul 17: confidence în afara intervalului 0–1
-  check("confidence 85 (procente) → transfer", g(reply(["KB-12"], 85)) === "invalid_confidence");
+  check("confidence 85 (procente) → 0.85, răspunsul trece", g(reply(["KB-12"], 85)) === "reply");
+  check("confidence 50 (procente) → 0.5, sub prag → transfer", g(reply(["KB-12"], 50)) === "low_confidence");
+  check("confidence 150 → transfer", g(reply(["KB-12"], 150)) === "invalid_confidence");
   check("confidence negativă → transfer", g(reply(["KB-12"], -0.5)) === "invalid_confidence");
+    // Bug 3: încrederea ca text
+  check("confidence „0.92” (text) → acceptată, răspunsul trece", g(reply(["KB-12"], "0.92" as unknown as number)) === "reply");
+  const bad = reply(["KB-12"], "abc" as unknown as number);
+  check("confidence „abc” → transfer, cu valoarea primită în rezumat", bad.action === "handoff" && bad.reason === "invalid_confidence" && bad.summary.includes("abc"));
   // Punctul 16: răspuns prea lung
   check("răspuns de 81 de cuvinte → transfer", g(reply(["KB-12"], 0.95, "word ".repeat(81))) === "reply_too_long");
   check("răspuns de 80 de cuvinte → trece", g(reply(["KB-12"], 0.95, "word ".repeat(80))) === "reply");
+    // Bug 1: limita crește cu 50 de cuvinte pentru fiecare intrare în plus, maximum 180
+  check("2 intrări, 130 de cuvinte → trece", g(reply(["KB-12", "KB-02"], 0.95, "word ".repeat(130))) === "reply");
+  check("2 intrări, 131 de cuvinte → transfer", g(reply(["KB-12", "KB-02"], 0.95, "word ".repeat(131))) === "reply_too_long");
+  check("același ID de două ori → limita rămâne 80", g(reply(["KB-12", "KB-12"], 0.95, "word ".repeat(81))) === "reply_too_long");
+  check("4 intrări, 181 de cuvinte → transfer (maximum 180)", g(reply(["KB-12", "KB-02", "KB-03", "KB-04"], 0.95, "word ".repeat(181))) === "reply_too_long");
+  const long81 = reply(["KB-12"], 0.95, "word ".repeat(81));
+  check("transfer pentru lungime → numărul de cuvinte în rezumat", long81.action === "handoff" && long81.summary.includes("81 cuvinte, limita 80"));
+  // Bug 2: aceeași limită pentru partial_answer; prea lung → se scoate doar partea parțială
+  const partial = (text: string) =>
+    applyGuards({
+      name: "handoff_to_human",
+      input: { reason: "money", summary: "s", urgent: false, kb_ids: ["KB-01", "KB-12"], confidence: 0.9, partial_answer: text, partial_kb_ids: ["KB-12"], offer_contacts: true },
+    }).text;
+  check("partial_answer de 80 de cuvinte → se trimite", partial("word ".repeat(80)).startsWith("word"));
+  const tooLong = partial("word ".repeat(81));
+  check("partial_answer de 81 de cuvinte → scos, dar transferul și contactele rămân", !tooLong.includes("word") && tooLong.includes(HANDOFF_TEXT) && tooLong.includes("support@loadhunter.io"));
   
     // Punctul 18: la offensive_or_threat clientul primește doar textul de transfer
   const offensive = applyGuards({
@@ -143,6 +166,11 @@ async function main() {
   check("offensive_or_threat → doar textul de transfer", offensive.text === HANDOFF_TEXT);
   check("offensive_or_threat → urgent păstrat", offensive.action === "handoff" && offensive.urgent);
   
+  // Poză, fișier sau mesaj vocal → la om, fără Claude
+  const att = attachmentHandoff("file");
+  check("poză/fișier → transfer cu textul fix", att.text === HANDOFF_TEXT);
+  check("poză/fișier → motivul attachment", att.reason === "attachment");
+
   console.log("\n── 3. Erorile tehnice ──");
   const apiErr = (status: number, msg: string) =>
     Anthropic.APIError.generate(status, { error: { message: msg } }, msg, new Headers());
