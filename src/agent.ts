@@ -55,7 +55,11 @@ function isValidConfidence(c: unknown): c is number {
   return typeof c === "number" && Number.isFinite(c) && c >= 0 && c <= 1;
 }
 
-export async function decide(turns: ChatTurn[], sessionId?: string): Promise<Decision> {
+export async function decide(
+  turns: ChatTurn[],
+  sessionId?: string,
+  confidenceThreshold: number = config.bot.confidenceThreshold,
+): Promise<Decision & { usage: Usage | null; model: string }> {
   
   const lastCustomer = turns.filter((t) => t.role === "customer").at(-1)?.text ?? "";
 
@@ -78,7 +82,7 @@ export async function decide(turns: ChatTurn[], sessionId?: string): Promise<Dec
     const res = await askClaude(turns);
     usage = res.usage;
     model = res.model;
-    decision = applyGuards(res.call);
+    decision = applyGuards(res.call, confidenceThreshold);
   } catch (err) {
     decision = errorToHandoff(err);
     await logEvent({
@@ -109,11 +113,11 @@ export async function decide(turns: ChatTurn[], sessionId?: string): Promise<Dec
       usage,
     },
   });
-  return decision;
+  return { ...decision, usage, model };
 }
 
 // ───────────── Plasele de siguranță: codul verifică ce a ales modelul ─────────────
-export function applyGuards(call: ToolCall): Decision {
+export function applyGuards(call: ToolCall, confidenceThreshold: number = config.bot.confidenceThreshold): Decision {
     if (call.name === "handoff_to_human") {
     const h = call.input;
     const reason: HandoffReason = MODEL_HANDOFF_REASONS.includes(h.reason) ? h.reason : "no_answer_in_knowledge_base";
@@ -143,7 +147,7 @@ export function applyGuards(call: ToolCall): Decision {
     const restOk =
       !!rest &&
       isValidConfidence(h.confidence) &&
-      h.confidence >= config.bot.confidenceThreshold &&
+      h.confidence >= confidenceThreshold &&
       partialIds.length > 0 &&
       partialIds.every((id) => kbById.has(id) && !kbById.get(id)!.alwaysHuman);
     const partialText = [restOk ? rest : "", ...fixed].filter(Boolean).join(" ");
@@ -176,7 +180,7 @@ export function applyGuards(call: ToolCall): Decision {
 
   if (!r.message.trim()) return toHandoff("no_answer_in_knowledge_base");
   if (!isValidConfidence(r.confidence)) return toHandoff("invalid_confidence");
-  if (r.confidence < config.bot.confidenceThreshold) return toHandoff("low_confidence");
+  if (r.confidence < confidenceThreshold) return toHandoff("low_confidence");
   if (r.message.trim().split(/\s+/).length > MAX_REPLY_WORDS) return toHandoff("reply_too_long");
 
   if (r.kb_ids.some((id) => !kbById.has(id))) return toHandoff("invalid_kb_reference");

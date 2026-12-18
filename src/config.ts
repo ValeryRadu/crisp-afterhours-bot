@@ -1,6 +1,7 @@
 // Citește setările din variabilele de mediu, o singură dată, și le verifică.
 // Restul codului folosește doar `config`, niciodată direct process.env.
 import "dotenv/config";
+import { z } from "zod";
 
 function str(name: string, fallback?: string): string {
   const v = process.env[name]?.trim();
@@ -46,6 +47,15 @@ if (crispWebhookSecret && crispWebhookSecret.length < 32) {
   throw new Error("CRISP_WEBHOOK_SECRET trebuie să aibă cel puțin 32 de caractere");
 }
 
+const loadhunterEnvSchema = z.object({
+  apiUrl: z.union([z.literal(""), z.url({ protocol: /^https?$/, error: "LH_API_URL must be an http(s) URL" })]),
+  secret: z.union([z.literal(""), z.string().min(32, { error: "SUPPORT_BOT_SECRET must be at least 32 characters" })]),
+});
+const loadhunter = loadhunterEnvSchema.parse({
+  apiUrl: process.env.LH_API_URL?.trim().replace(/\/+$/, "") ?? "",
+  secret: process.env.SUPPORT_BOT_SECRET?.trim() ?? "",
+});
+
 
 
 export const config = {
@@ -81,6 +91,7 @@ export const config = {
     // Parola din adresa webhook-ului (?key=...): așa știm că notificarea vine de la Crisp
     webhookSecret: crispWebhookSecret,
   },
+  loadhunter,
 
   
   databaseUrl: process.env.DATABASE_URL?.trim() || null,
